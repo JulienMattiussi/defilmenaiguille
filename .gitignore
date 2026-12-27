@@ -1,2 +1,29 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+
+node_modules
+dist
+*.local
+
+# Secrets: TMDB_READ_TOKEN lives in .env.local (and in the GitHub Actions secrets)
 .env
 .env.*
+.vercel
+
+# Coverage
+coverage/
+
+# Wikidata and TMDB caches of scripts/build-pool.ts
+scripts/.cache/
+
+# Claude Code local settings (per-user)
+.claude/settings.local.json
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?
