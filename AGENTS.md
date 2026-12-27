@@ -92,7 +92,7 @@ Décidé avec l'auteur (27 décembre 2026) :
     frise (sauf ce film), liste visible avant toute frappe et filtrée par le texte saisi
     (`validFilms` dans `game.ts`, filmographies demandées par lots de 8). La liste
     montre les 60 films les plus connus qui correspondent, rangés par année.
-  - **Films de l'arrivée** (2 points) : sa filmographie, les plus connus en tête. Payée
+  - **Films de l'arrivée** (2 points) : sa filmographie, rangée par année. Payée
     une seule fois : elle reste affichée jusqu'à la fin de la partie (`LINK_HELPS` dans
     `game.ts` liste les aides qui se rachètent à chaque maillon).
 

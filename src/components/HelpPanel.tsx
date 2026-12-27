@@ -3,7 +3,7 @@ import { Points } from '@/components/Points.tsx'
 import type { ValidFilms } from '@/components/useValidFilms.ts'
 import { getPersonFilms } from '@/lib/api.ts'
 import { de } from '@/lib/format.ts'
-import { buyHelp, filmLabel, type Game, type Help } from '@/lib/game.ts'
+import { buyHelp, byYear, filmLabel, type Game, type Help } from '@/lib/game.ts'
 import type { Film, Person } from '@/lib/types.ts'
 import { HELP_POINTS } from '@/lib/score.ts'
 
@@ -61,7 +61,7 @@ export function HelpPanel({
         cost={HELP_POINTS.target}
         bought={game.bought.includes('target')}
         onBuy={buy('target')}
-        description="Sa filmographie, les plus connus en tête, jusqu'à la fin de la partie."
+        description="Sa filmographie, rangée par année, jusqu'à la fin de la partie."
       >
         <TargetFilms target={game.target} />
       </HelpCard>
@@ -119,7 +119,7 @@ function TargetFilms({ target }: { target: Person }) {
   useEffect(() => {
     let live = true
     getPersonFilms(target.id)
-      .then((found) => live && setFilms(found.films))
+      .then((found) => live && setFilms(byYear(found.films)))
       .catch(() => live && setFilms('failed'))
     return () => {
       live = false
