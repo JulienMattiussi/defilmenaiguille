@@ -1,15 +1,5 @@
+import { EXAMPLE_DEAL_MS, ExampleChain } from '@/components/ExampleChain.tsx'
 import { Main } from '@/components/Layout.tsx'
-
-/** A real chain, drawn link by link to show the idea before any rule is read */
-const EXAMPLE: { kind: 'person' | 'film'; label: string; tone?: string }[] = [
-  { kind: 'person', label: 'Omar Sy', tone: 'border-start text-start' },
-  { kind: 'film', label: 'Intouchables' },
-  { kind: 'person', label: 'François Cluzet' },
-  { kind: 'film', label: 'Les Petits Mouchoirs' },
-  { kind: 'person', label: 'Jean Dujardin' },
-  { kind: 'film', label: 'The Artist' },
-  { kind: 'person', label: 'Bérénice Bejo', tone: 'border-goal text-goal' },
-]
 
 const STEPS = [
   { title: 'Choisis', text: 'ton niveau et ton acteur ou ton actrice de départ.' },
@@ -20,7 +10,8 @@ const STEPS = [
   { title: 'Rejoins', text: 'la personne tirée au sort, avec le plus petit score.' },
 ]
 
-const LINK_DELAY_MS = 180
+/** The chain is dealt after the title */
+const CHAIN_START_MS = 300
 
 export function HomeScreen({ onPlay }: { onPlay: () => void }) {
   return (
@@ -39,36 +30,12 @@ export function HomeScreen({ onPlay }: { onPlay: () => void }) {
         </div>
       </div>
 
-      <ol
-        aria-label="Exemple de partie"
-        className="m-0 flex list-none flex-wrap items-center justify-center gap-x-1.5 gap-y-3 p-0"
-      >
-        {EXAMPLE.map((link, index) => (
-          <li
-            key={link.label}
-            style={{ animationDelay: `${300 + index * LINK_DELAY_MS}ms` }}
-            className="animate-deal flex items-center gap-1.5"
-          >
-            {index > 0 && <span aria-hidden="true" className="h-[3px] w-3 bg-line-strong" />}
-            {link.kind === 'person' ? (
-              <span
-                className={`rounded-full border-2 px-3 py-1 text-sm font-semibold whitespace-nowrap ${link.tone ?? 'border-line-strong text-text'}`}
-              >
-                {link.label}
-              </span>
-            ) : (
-              <span className="rounded-md bg-card px-2.5 py-1 font-display text-sm font-bold whitespace-nowrap text-muted">
-                {link.label}
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
+      <ExampleChain startMs={CHAIN_START_MS} className="justify-center" />
 
       <button
         type="button"
         onClick={onPlay}
-        style={{ animationDelay: `${300 + EXAMPLE.length * LINK_DELAY_MS}ms` }}
+        style={{ animationDelay: `${CHAIN_START_MS + EXAMPLE_DEAL_MS}ms` }}
         className="animate-deal mx-auto flex min-h-16 cursor-pointer items-center gap-3 rounded-full border-0 bg-start px-12 font-display text-2xl font-bold text-ink shadow-[0_8px_32px_-8px_var(--color-start)] hover:bg-[#ffd27a]"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

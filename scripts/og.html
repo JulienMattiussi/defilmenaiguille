@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&family=Space+Grotesk:wght@700&family=Instrument+Serif:ital@1&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #12141a; color: #f3efe6; font-family: Inter, sans-serif; }
+  .frame { position: relative; width: 1200px; height: 630px; padding: 64px 72px; display: flex; flex-direction: column; }
+  /* Perforations along the top and bottom, like a film strip */
+  .perf { position: absolute; left: 0; right: 0; height: 26px; background: repeating-linear-gradient(90deg, transparent 0 22px, #1f232c 22px 46px); }
+  .perf.top { top: 14px; } .perf.bottom { bottom: 14px; }
+  .perf::before, .perf::after { content: ''; position: absolute; left: 0; right: 0; height: 1px; background: #23272f; }
+  .perf::before { top: -8px; } .perf::after { bottom: -8px; }
+  .glow { position: absolute; width: 620px; height: 620px; border-radius: 50%; filter: blur(120px); opacity: 0.16; }
+  .glow.a { background: #f2b134; left: -260px; top: -200px; }
+  .glow.b { background: #6fd3c9; right: -260px; bottom: -260px; }
+  .head { display: flex; align-items: center; gap: 28px; margin-top: 18px; }
+  h1 { margin: 0; font-family: 'Space Grotesk'; font-size: 92px; line-height: 0.95; letter-spacing: -0.02em; }
+  .hook { margin: 22px 0 0; font-family: 'Instrument Serif'; font-style: italic; font-size: 46px; line-height: 1.1;
+    background: linear-gradient(90deg, #f2b134, #6fd3c9); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .chain { margin-top: auto; margin-bottom: 26px; display: flex; align-items: center; }
+  .person { flex: none; padding: 12px 22px; border-radius: 999px; border: 2.5px solid #3a3f4b; background: #1c1f27; font-weight: 600; font-size: 24px; white-space: nowrap; }
+  .person.start { border-color: #f2b134; color: #f2b134; }
+  .person.goal { border-color: #6fd3c9; color: #6fd3c9; }
+  .film { flex: none; padding: 12px 18px; border-radius: 10px; background: #262a33; border: 1px solid #3a3f4b; font-family: 'Space Grotesk'; font-weight: 700; font-size: 21px; white-space: nowrap; }
+  .thread { flex: 1; min-width: 18px; height: 3px; background: #f2b134; }
+  .thread.teal { background: #6fd3c9; }
+  .thread.mix { background: linear-gradient(90deg, #f2b134, #6fd3c9); }
+  .pitch { margin: 18px 0 0; font-size: 28px; color: #a9adb8; font-weight: 500; }
+  .url { position: absolute; right: 72px; top: 76px; font-size: 20px; color: #a9adb8; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="glow a"></div>
+  <div class="glow b"></div>
+  <div class="perf top"></div>
+  <div class="perf bottom"></div>
+  <span class="url">defilmenaiguille.yavadeus.dev</span>
+  <div class="head">
+    <img src="../public/logo.svg" width="150" height="150" alt="">
+    <div>
+      <h1>De film<br>en aiguille</h1>
+    </div>
+  </div>
+  <p class="hook">Le monde du cinéma est plus petit qu'on ne croit.</p>
+  <p class="pitch">Relie deux acteurs par une chaîne de films.</p>
+  <div class="chain">
+    <span class="person start">Omar Sy</span>
+    <span class="thread"></span>
+    <span class="film">Intouchables</span>
+    <span class="thread"></span>
+    <span class="person">François Cluzet</span>
+    <span class="thread mix"></span>
+    <span class="film">Les Petits Mouchoirs</span>
+    <span class="thread teal"></span>
+    <span class="person goal">Jean Dujardin</span>
+  </div>
+</div>
+</body>
+</html>

@@ -228,6 +228,7 @@ scripts/lib/tmdb.ts       personne + filmographie TMDB, cache par mois
 scripts/lib/pageviews.ts  consultations mensuelles fr.wikipedia
 data/pageviews.json       cache commité des consultations (12 mois glissants)
 public/pool.json          pool d'acteurs servi au jeu
+scripts/og.html           source de l'image de partage public/og.png (capture 1200 × 630)
 api/tmdb.ts               fonction Vercel : relais TMDB, jeton côté serveur
 server/tmdb.ts            requêtes TMDB et mise en forme des réponses (testé)
 server/devApi.ts          sert api/*.ts sous Vite en dev
@@ -239,7 +240,7 @@ src/lib/flags.ts          drapeaux flag-icons servis en fichiers
 src/lib/format.ts         tournures françaises : élision, pluriels, durées (testé)
 src/lib/api.ts            appels du navigateur (/api/tmdb, /pool.json, images TMDB)
 src/App.tsx               enchaînement : accueil, niveau, départ, partie, fin ; #regles, #a-propos
-src/components/           écrans (Home, Mode, Choose, Draw, Game, End, Pages) et briques
+src/components/           écrans (Home, Mode, Choose, Draw, Game, End, Rules, Pages) et briques
                           (Timeline, Poster, Bin, ScoreCount, FilmSearch...),
                           motion.ts (mouvement réduit, transitions entre écrans)
 tests/unit/               tests de la logique pure

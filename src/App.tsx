@@ -16,7 +16,8 @@ import { QuitDialog } from '@/components/QuitDialog.tsx'
 import { ModeScreen } from '@/components/ModeScreen.tsx'
 import { Layout, Main, Nav } from '@/components/Layout.tsx'
 import { morph } from '@/components/motion.ts'
-import { AboutPage, RulesPage } from '@/components/Pages.tsx'
+import { AboutPage } from '@/components/Pages.tsx'
+import { RulesPage } from '@/components/RulesPage.tsx'
 import { getPersonFilms, loadPool } from '@/lib/api.ts'
 import {
   drawTarget,
