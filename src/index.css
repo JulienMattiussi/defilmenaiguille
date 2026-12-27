@@ -14,6 +14,7 @@
   --color-error: #ff9b8a;
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-display: 'Space Grotesk', sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
 }
 
 body {
@@ -23,10 +24,174 @@ body {
   font-family: var(--font-sans);
 }
 
-a {
-  color: var(--color-start);
+/* In the base layer, so that utility classes (text-text, text-muted) win over it */
+@layer base {
+  a {
+    color: var(--color-start);
+  }
+
+  a:hover {
+    color: #ffd27a;
+  }
+
+  /* Thin dark scrollbars, as in the rest of the site (timeline, suggestions) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
 }
 
-a:hover {
-  color: #ffd27a;
+/* Start cards are dealt one after the other, at first display and at each reroll */
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(24px) rotate(-2deg) scale(0.96);
+  }
+}
+
+@keyframes spin-once {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-deal {
+    animation: deal 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  .animate-spin-once {
+    animation: spin-once 500ms ease-out;
+  }
+}
+
+/* A refused film lands in the chain, is crossed out, then falls into the bin */
+@keyframes reject {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  15%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(80px) rotate(14deg) scale(0.7);
+  }
+}
+
+/* `scale`, not `transform`: the strokes keep their own translate and rotate */
+@keyframes strike {
+  from {
+    scale: 0 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-reject {
+    animation: reject 1600ms ease-in forwards;
+  }
+
+  .animate-strike {
+    animation: strike 250ms 350ms ease-out backwards;
+  }
+}
+
+/* Victory: both ends of the chain glide along the thread, meet and celebrate (Victory.tsx) */
+@keyframes meet-left {
+  to {
+    left: calc(50% - var(--avatar) + 14px);
+  }
+}
+@keyframes meet-right {
+  to {
+    right: calc(50% - var(--avatar) + 14px);
+  }
+}
+@keyframes thread {
+  from {
+    left: calc(var(--avatar) / 2);
+    right: calc(var(--avatar) / 2);
+  }
+  to {
+    left: 50%;
+    right: 50%;
+  }
+}
+@keyframes hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-22px) rotate(-4deg);
+  }
+  60% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-8px) rotate(3deg);
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 0.9;
+    scale: 0.2;
+  }
+  to {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+@keyframes confetti {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) + 70px)) rotate(600deg);
+  }
+}
+/* The names would overlap once the portraits touch: the headline below says them */
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cheer {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .animate-meet-left {
+    animation: meet-left 1100ms cubic-bezier(0.6, 0, 0.3, 1.2) forwards;
+  }
+  .animate-meet-right {
+    animation: meet-right 1100ms cubic-bezier(0.6, 0, 0.3, 1.2) forwards;
+  }
+  .animate-thread {
+    animation: thread 1100ms cubic-bezier(0.6, 0, 0.3, 1) forwards;
+  }
+  .animate-hop {
+    animation: hop 800ms 1100ms ease-out both;
+  }
+  .animate-ring {
+    animation: ring 800ms 1050ms ease-out forwards;
+  }
+  .animate-confetti {
+    animation: confetti 1300ms ease-out both;
+  }
+  .animate-fade-out {
+    animation: fade-out 300ms 700ms forwards;
+  }
+  .animate-cheer {
+    animation: cheer 500ms 1200ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
 }

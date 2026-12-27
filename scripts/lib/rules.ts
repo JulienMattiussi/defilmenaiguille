@@ -13,22 +13,43 @@ export type Candidate = {
 /** The part of TMDB's `/person/{id}?append_to_response=movie_credits` the pool reads. */
 export type TmdbPerson = {
   name: string
+  /** TMDB flags pornographic performers; mainstream explicit cinema is never flagged */
+  adult: boolean
   known_for_department: string | null
   profile_path: string | null
+  /** TMDB codes: 1 female, 2 male, 3 non-binary, 0 unknown */
+  gender: number
+  birthday: string | null
+  deathday: string | null
   movie_credits: { cast: TmdbCastCredit[] }
 }
 
-type TmdbCastCredit = {
+export type TmdbCastCredit = {
   id: number
   character?: string | null
   genre_ids?: number[]
   video?: boolean
+  /** `1999-06-30`, or empty when unknown */
+  release_date?: string
 }
 
 /** Monthly fr.wikipedia views, keyed by month (`2026-11`). */
 export type MonthlyViews = Record<string, number>
 
-export type PoolActor = { tmdbId: number; name: string; profilePath: string | null }
+export type PoolActor = {
+  tmdbId: number
+  name: string
+  profilePath: string | null
+  gender: number
+  birthday: string | null
+  deathday: string | null
+  /** Countries of citizenship, current ones first */
+  countries: Country[]
+  films: number
+}
+
+/** A country of citizenship; historical states have no ISO code */
+export type Country = { name: string; code: string | null }
 
 export type RankedBy = 'pageviews' | 'sitelinks'
 
@@ -40,7 +61,12 @@ export const SITELINK_SLICES: [number, number][] = [
   [25, 35],
 ]
 
-const MIN_FILMS = 10
+const MIN_FILMS = 15
+/**
+ * Links across distant eras need films nobody knows: the pool keeps actors still filming
+ * in 1980 or later (the dead before 1980 and the early retired, like Greta Garbo, are out).
+ */
+const MIN_LAST_FILM_YEAR = 1980
 const POOL_SIZE = 2000
 const WINDOW_MONTHS = 12
 
@@ -63,6 +89,43 @@ export function candidatesQuery([min, max]: [number, number]): string {
 }`
 }
 
+/** Citizenships of a batch of people, with their French labels. */
+export function countriesQuery(qids: string[]): string {
+  return `SELECT ?p ?label ?iso ?old WHERE {
+  VALUES ?p { ${qids.map((qid) => `wd:${qid}`).join(' ')} }
+  ?p wdt:P27 ?c.
+  ?c rdfs:label ?label. FILTER(LANG(?label) = "fr")
+  OPTIONAL { ?c wdt:P297 ?iso }
+  BIND(EXISTS { ?c wdt:P31 wd:Q3024240 } AS ?old)
+}`
+}
+
+const MAX_COUNTRIES = 2
+
+/**
+ * Current countries first: Wikidata also lists historical states (Empire allemand,
+ * Union soviétique), kept only when nothing else is known.
+ */
+export function parseCountries(bindings: Bindings): Record<string, Country[]> {
+  const byQid: Record<string, { current: Country[]; old: Country[] }> = {}
+  for (const row of bindings) {
+    const qid = row.p?.value.split('/').pop()
+    const name = row.label?.value
+    if (!qid || !name) continue
+    const entry = (byQid[qid] ??= { current: [], old: [] })
+    const list = row.old?.value === 'true' ? entry.old : entry.current
+    if (!list.some((country) => country.name === name)) {
+      list.push({ name, code: row.iso?.value.toLowerCase() ?? null })
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(byQid).map(([qid, { current, old }]) => [
+      qid,
+      (current.length > 0 ? current : old).slice(0, MAX_COUNTRIES),
+    ]),
+  )
+}
+
 /** One candidate per person: a person may carry several TMDB ids, the first valid wins. */
 export function parseCandidates(bindings: Bindings): Candidate[] {
   const byQid = new Map<string, Candidate>()
@@ -82,21 +145,35 @@ export function parseCandidates(bindings: Bindings): Candidate[] {
  * language, or under their own name), not archive footage, not a documentary or a concert.
  */
 export function countFilms(person: TmdbPerson): number {
+  return new Set(actingCredits(person).map((credit) => credit.id)).size
+}
+
+/** Year of the last acting role, so archive footage does not keep the dead active */
+function lastFilmYear(person: TmdbPerson): number | null {
+  const years = actingCredits(person)
+    .map((credit) => Number(credit.release_date?.slice(0, 4)))
+    .filter((year) => year > 0)
+  return years.length > 0 ? Math.max(...years) : null
+}
+
+function actingCredits(person: TmdbPerson): TmdbCastCredit[] {
   const surname = person.name.split(' ').at(-1)?.toLowerCase() ?? ''
-  const films = new Set<number>()
-  for (const credit of person.movie_credits.cast) {
+  return person.movie_credits.cast.filter((credit) => {
     const role = credit.character?.trim().toLowerCase() ?? ''
-    if (!role || credit.video) continue
-    if (credit.genre_ids?.some((genre) => EXCLUDED_GENRES.includes(genre))) continue
-    if (SELF_ROLE.test(role) || role.includes('archive')) continue
-    if (surname.length >= 3 && role.includes(surname)) continue
-    films.add(credit.id)
-  }
-  return films.size
+    if (!role || credit.video) return false
+    if (credit.genre_ids?.some((genre) => EXCLUDED_GENRES.includes(genre))) return false
+    if (SELF_ROLE.test(role) || role.includes('archive')) return false
+    return !(surname.length >= 3 && role.includes(surname))
+  })
 }
 
 export function isFilmActor(person: TmdbPerson, minFilms = MIN_FILMS): boolean {
-  return person.known_for_department === 'Acting' && countFilms(person) >= minFilms
+  return (
+    !person.adult &&
+    person.known_for_department === 'Acting' &&
+    countFilms(person) >= minFilms &&
+    (lastFilmYear(person) ?? 0) >= MIN_LAST_FILM_YEAR
+  )
 }
 
 /** The last `count` complete months before `now`, oldest first (`2025-12` ... `2026-11`). */
@@ -122,7 +199,12 @@ export function totalViews(views: MonthlyViews | undefined, window: string[]): n
   return window.reduce((sum, month) => sum + (views?.[month] ?? 0), 0)
 }
 
-type Ranked = { candidate: Candidate; person: TmdbPerson; views?: MonthlyViews }
+type Ranked = {
+  candidate: Candidate
+  person: TmdbPerson
+  views?: MonthlyViews
+  countries?: Country[]
+}
 
 /** Most viewed (or most sitelinked) first; ties broken by qid for a reproducible output. */
 export function rankPool(
@@ -136,9 +218,14 @@ export function rankPool(
   return [...entries]
     .sort((a, b) => score(b) - score(a) || a.candidate.qid.localeCompare(b.candidate.qid))
     .slice(0, size)
-    .map(({ candidate, person }) => ({
+    .map(({ candidate, person, countries }) => ({
       tmdbId: candidate.tmdbId,
       name: person.name,
       profilePath: person.profile_path,
+      gender: person.gender,
+      birthday: person.birthday,
+      deathday: person.deathday,
+      countries: countries ?? [],
+      films: countFilms(person),
     }))
 }

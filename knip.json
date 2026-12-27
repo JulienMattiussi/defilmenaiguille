@@ -7,5 +7,6 @@
     "server/**/*.ts",
     "tests/**/*.{ts,tsx}"
   ],
-  "entry": ["api/*.ts"]
+  "entry": ["api/*.ts"],
+  "ignoreDependencies": ["flag-icons"]
 }

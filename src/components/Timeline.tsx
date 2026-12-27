@@ -1,20 +1,25 @@
 import { useEffect, useRef } from 'react'
 import { Avatar } from '@/components/Avatar.tsx'
-import { imageUrl } from '@/lib/api.ts'
+import { Cross, Poster } from '@/components/Poster.tsx'
+import { ScrollFade } from '@/components/ScrollFade.tsx'
+import { personUrl } from '@/lib/api.ts'
 import type { Game, Step } from '@/lib/game.ts'
-import type { Person } from '@/lib/types.ts'
+import { ExternalLink } from '@/components/ExternalLink.tsx'
+import type { Film, Person } from '@/lib/types.ts'
 
 const SIZES = {
   large: {
-    avatar: 84,
-    node: 'w-[120px]',
+    avatar: 120,
+    node: 'w-[150px]',
+    morph: true,
     card: 'w-[150px]',
     poster: 'h-[200px]',
     title: 'text-xl',
   },
   small: {
-    avatar: 76,
-    node: 'w-[110px]',
+    avatar: 104,
+    node: 'w-[130px]',
+    morph: false,
     card: 'w-[130px]',
     poster: 'h-[172px]',
     title: 'text-lg',
@@ -24,7 +29,16 @@ const SIZES = {
 type Size = (typeof SIZES)[keyof typeof SIZES]
 
 /** Virtual chain from the start person to the target, with the shared people between films */
-export function Timeline({ game, size }: { game: Game; size: keyof typeof SIZES }) {
+export function Timeline({
+  game,
+  size,
+  rejecting = null,
+}: {
+  game: Game
+  size: keyof typeof SIZES
+  /** A film just refused, played as an animation in the next slot */
+  rejecting?: Film | null
+}) {
   const s = SIZES[size]
   const scroller = useRef<HTMLDivElement>(null)
   const count = game.steps.length
@@ -35,16 +49,16 @@ export function Timeline({ game, size }: { game: Game; size: keyof typeof SIZES 
   }, [count])
 
   return (
-    <div ref={scroller} className="overflow-x-auto pb-2">
+    <ScrollFade scroller={scroller}>
       <ol aria-label="Frise de la partie" className="m-0 flex min-w-max list-none items-center p-0">
         <PersonNode person={game.start} tone="start" size={s} />
         {count > 0 ? <Line className="w-10 bg-start" /> : <Dashed className="w-10" />}
         {game.steps.map((step, index) => (
           <StepNodes key={index} step={step} next={game.steps[index + 1]} size={s} />
         ))}
-        <Ending game={game} size={s} />
+        <Ending game={game} size={s} rejecting={rejecting} />
       </ol>
-    </div>
+    </ScrollFade>
   )
 }
 
@@ -57,7 +71,7 @@ function StepNodes({ step, next, size }: { step: Step; next: Step | undefined; s
   )
 }
 
-function Ending({ game, size }: { game: Game; size: Size }) {
+function Ending({ game, size, rejecting }: { game: Game; size: Size; rejecting: Film | null }) {
   if (game.outcome === 'won') {
     return (
       <>
@@ -71,14 +85,18 @@ function Ending({ game, size }: { game: Game; size: Size }) {
       {game.outcome === 'playing' && (
         <>
           {game.steps.length > 0 && <Dashed className="w-10" />}
-          <li className={`flex flex-col gap-2.5 ${size.card}`}>
-            <div
-              className={`flex items-center justify-center rounded-[10px] border-2 border-dashed border-line-strong font-display text-[40px] text-faint ${size.poster}`}
-            >
-              ?
-            </div>
-            <span className="text-sm text-muted">Prochain film</span>
-          </li>
+          {rejecting ? (
+            <RejectedCard key={game.rejected.length} film={rejecting} size={size} />
+          ) : (
+            <li className={`flex flex-col gap-2.5 ${size.card}`}>
+              <div
+                className={`flex items-center justify-center rounded-[10px] border-2 border-dashed border-line-strong font-display text-[40px] text-faint ${size.poster}`}
+              >
+                ?
+              </div>
+              <span className="text-sm text-muted">Prochain film</span>
+            </li>
+          )}
         </>
       )}
       <Dashed className="w-[120px]" />
@@ -86,6 +104,9 @@ function Ending({ game, size }: { game: Game; size: Size }) {
     </>
   )
 }
+
+/** Where the draw screen's portraits land (motion.ts) */
+const MORPH_NAMES = { start: 'start-person', goal: 'goal-person', pending: 'goal-person' }
 
 function PersonNode({
   person,
@@ -98,8 +119,18 @@ function PersonNode({
 }) {
   return (
     <li className={`flex flex-col items-center gap-2.5 ${size.node}`}>
-      <Avatar person={person} size={size.avatar} tone={tone} />
-      <span className="text-center text-[15px] font-semibold">{person.name}</span>
+      <Avatar
+        person={person}
+        size={size.avatar}
+        tone={tone}
+        morphName={size.morph ? MORPH_NAMES[tone] : undefined}
+      />
+      <ExternalLink
+        href={personUrl(person.id)}
+        className="w-full self-stretch text-center text-base font-semibold text-balance text-text no-underline hover:text-start"
+      >
+        {person.name}
+      </ExternalLink>
     </li>
   )
 }
@@ -108,27 +139,35 @@ function FilmCard({ step, size }: { step: Step; size: Size }) {
   const { film, repeat } = step
   return (
     <li className={`flex flex-col gap-2.5 ${size.card}`}>
-      <div
-        className={`relative flex flex-col justify-end overflow-hidden rounded-[10px] border bg-card bg-cover bg-center p-3 ${size.poster} ${repeat ? 'border-2 border-start' : 'border-line-strong'}`}
-        style={
-          film.posterPath
-            ? { backgroundImage: `url(${imageUrl(film.posterPath, 'w342')})` }
-            : undefined
-        }
+      <Poster
+        film={film}
+        link
+        titleClass={size.title}
+        className={`${size.poster} ${repeat ? 'border-2 border-start' : 'border-line-strong'}`}
       >
-        {film.posterPath && (
-          <span className="absolute inset-0 bg-linear-to-t from-ink via-ink/40 to-transparent" />
-        )}
         {repeat && (
           <span className="absolute top-2 left-2 rounded-full bg-start px-2 py-0.5 text-xs font-semibold text-ink">
             Doublon
           </span>
         )}
-        <span className={`relative font-display leading-[1.15] font-bold ${size.title}`}>
-          {film.title}
-        </span>
-      </div>
+      </Poster>
       <span className="text-sm text-muted">{film.year ?? 'Année inconnue'}</span>
+    </li>
+  )
+}
+
+/** The refused film shows up in the next slot, gets crossed out and falls away */
+function RejectedCard({ film, size }: { film: Film; size: Size }) {
+  return (
+    <li className={`animate-reject flex flex-col gap-2.5 ${size.card}`}>
+      <Poster
+        film={film}
+        titleClass={size.title}
+        className={`border-2 border-error ${size.poster}`}
+      >
+        <Cross />
+      </Poster>
+      <span className="text-sm font-semibold text-error">Refusé</span>
     </li>
   )
 }
@@ -136,17 +175,30 @@ function FilmCard({ step, size }: { step: Step; size: Size }) {
 const SHOWN_LINKS = 2
 
 function LinkNode({ people }: { people: Person[] }) {
-  const names = people.slice(0, SHOWN_LINKS).map((person) => person.name)
-  const more = people.length - names.length
+  const shown = people.slice(0, SHOWN_LINKS)
+  const more = people.length - shown.length
   return (
     <li
       className="flex flex-col items-center gap-2 px-1.5"
       title={people.map((p) => p.name).join(', ')}
     >
       <span className="h-[3px] w-full min-w-[120px] bg-start" />
-      <span className="rounded-full bg-start px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-ink">
-        {names.join(', ')}
-        {more > 0 && ` +${more}`}
+      <span className="flex flex-col items-center rounded-2xl bg-start px-3 py-1.5 text-[13px] leading-snug font-semibold whitespace-nowrap text-ink">
+        {shown.map((person) => (
+          <ExternalLink
+            key={person.id}
+            href={personUrl(person.id)}
+            className="text-ink no-underline hover:underline"
+          >
+            {person.name}
+          </ExternalLink>
+        ))}
+        {more > 0 && (
+          <span>
+            <span aria-hidden="true">...</span>
+            <span className="sr-only">et {more} autres</span>
+          </span>
+        )}
       </span>
     </li>
   )

@@ -1,4 +1,4 @@
-import type { Film, FilmCast, Person, PersonFilms } from '@/lib/types.ts'
+import type { Actor, Film, FilmCast, PersonFilms } from '@/lib/types.ts'
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal })
@@ -27,19 +27,23 @@ export function getPersonFilms(id: number): Promise<PersonFilms> {
 }
 
 interface PoolFile {
-  actors: { tmdbId: number; name: string; profilePath: string | null }[]
+  actors: (Omit<Actor, 'id'> & { tmdbId: number })[]
 }
 
-export async function loadPool(): Promise<Person[]> {
+export async function loadPool(): Promise<Actor[]> {
   const pool = await getJson<PoolFile>('/pool.json')
-  return pool.actors.map((actor) => ({
-    id: actor.tmdbId,
-    name: actor.name,
-    profilePath: actor.profilePath,
-  }))
+  return pool.actors.map(({ tmdbId, ...actor }) => ({ id: tmdbId, ...actor }))
 }
 
 const IMAGE_CDN = 'https://image.tmdb.org/t/p'
+
+export function filmUrl(id: number): string {
+  return `https://www.themoviedb.org/movie/${id}`
+}
+
+export function personUrl(id: number): string {
+  return `https://www.themoviedb.org/person/${id}`
+}
 
 export function imageUrl(path: string, width: 'w185' | 'w342'): string {
   return `${IMAGE_CDN}/${width}${path}`

@@ -1,20 +1,62 @@
-import type { ReactNode } from 'react'
+import { MODE_LABELS, type Mode } from '@/lib/game.ts'
+import { useContext, type ReactNode } from 'react'
+import { ExternalLink } from '@/components/ExternalLink.tsx'
+import { HomeContext } from '@/components/homeContext.ts'
 
-export function Layout({ aside, children }: { aside?: ReactNode; children: ReactNode }) {
+const LEVEL_TONES: Record<Mode, string> = {
+  easy: 'border-goal text-goal',
+  hard: 'border-start text-start',
+}
+
+export function Layout({
+  aside,
+  mode,
+  children,
+}: {
+  aside?: ReactNode
+  /** The level of the game under way, shown next to the title from start to end */
+  mode?: Mode
+  children: ReactNode
+}) {
+  const goHome = useContext(HomeContext)
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-6 py-6 sm:px-10">
-        <a href="#" className="flex items-center gap-3 text-text no-underline hover:text-text">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-6 py-4 sm:px-10">
+        <a
+          href="#"
+          onClick={(event) => {
+            event.preventDefault()
+            goHome()
+          }}
+          className="flex items-center gap-3 text-text no-underline hover:text-text"
+        >
           <img src="/logo.svg" width="36" height="36" alt="" />
           <span className="font-display text-xl font-bold">De film en aiguille</span>
         </a>
+        {mode && (
+          <span
+            className={`mr-auto rounded-full border-2 px-3 py-0.5 text-[13px] font-semibold tracking-wider uppercase ${LEVEL_TONES[mode]}`}
+          >
+            <span className="sr-only">Niveau </span>
+            {MODE_LABELS[mode]}
+          </span>
+        )}
         {aside}
       </header>
       {children}
-      <footer className="flex flex-wrap justify-between gap-2 border-t border-line px-6 py-5 text-[13px] text-muted sm:px-10">
-        <span>Jeu libre et gratuit, sans publicité ni inscription.</span>
-        <a href="#a-propos" className="text-muted">
-          Données films : TMDB
+      <footer className="grid gap-2 border-t border-line px-6 py-5 text-center text-[13px] text-muted sm:grid-cols-3 sm:px-10">
+        <ExternalLink
+          href="https://github.com/JulienMattiussi/defilmenaiguille"
+          className="text-muted no-underline sm:col-start-2"
+        >
+          Made with{' '}
+          <span role="img" aria-label="amour">
+            ❤️
+          </span>{' '}
+          by YavaDeus
+        </ExternalLink>
+        <a href="#a-propos" className="text-muted sm:text-right">
+          Données : TMDB, Wikidata et Wikipédia
         </a>
       </footer>
     </div>
@@ -37,7 +79,7 @@ export function Nav() {
 export function Main({ wide, children }: { wide?: boolean; children: ReactNode }) {
   return (
     <main
-      className={`mx-auto box-border flex w-full flex-1 flex-col gap-9 px-6 py-10 sm:px-10 ${wide ? 'max-w-[1200px]' : 'max-w-[1080px]'}`}
+      className={`mx-auto box-border flex w-full flex-1 flex-col gap-7 px-6 py-6 sm:px-10 ${wide ? 'max-w-[1200px]' : 'max-w-[1080px]'}`}
     >
       {children}
     </main>

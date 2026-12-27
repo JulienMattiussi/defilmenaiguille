@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { Points } from '@/components/Points.tsx'
+import { HELP_POINTS } from '@/lib/score.ts'
 import { Layout, Main, Nav } from '@/components/Layout.tsx'
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
@@ -21,6 +23,10 @@ export function RulesPage() {
   return (
     <Page title="Règles">
       <ol className="m-0 flex flex-col gap-3 pl-5">
+        <li>
+          Choisis ton niveau : en facile, tous les acteurs ont tourné au moins 50 films ; en
+          difficile, moins de 50.
+        </li>
         <li>Choisis ton acteur ou ton actrice de départ parmi les trois proposés.</li>
         <li>
           Le jeu tire au sort quelqu'un à rejoindre, qui n'a jamais tourné dans le même film que ton
@@ -33,6 +39,15 @@ export function RulesPage() {
         </li>
         <li>Tu as gagné dès qu'un film contient la personne à rejoindre.</li>
       </ol>
+      <h2 className="m-0 font-display text-2xl font-bold">Score</h2>
+      <p className="m-0">
+        Le plus petit score gagne. Chaque film de la frise vaut <Points value={2} /> en facile et{' '}
+        <Points value={1} /> en difficile, un doublon coûte <Points value={1} /> de plus, et chaque
+        film refusé, qui part à la corbeille, coûte <Points value={3} />. Coincé ? Pour{' '}
+        <Points value={HELP_POINTS.cast} />, le jeu te montre la distribution du dernier film ; pour{' '}
+        <Points value={HELP_POINTS.films} />, il ne te propose plus que les films valides pour le
+        maillon en cours.
+      </p>
       <p className="m-0 text-muted">
         Tous les films sont acceptés, même les plus confidentiels, du moment qu'ils respectent la
         règle. On ne revient pas en arrière : pour repartir d'un film déjà joué, propose-le à
@@ -53,17 +68,27 @@ export function AboutPage() {
         </a>
         .
       </p>
-      <p className="m-0">
-        Les acteurs proposés sont choisis parmi les plus consultés sur Wikipédia en français ces
-        douze derniers mois.
-      </p>
+      <h2 className="m-0 font-display text-2xl font-bold">Sources des données</h2>
+      <ul className="m-0 flex flex-col gap-3 pl-5">
+        <li>
+          <a href="https://www.wikidata.org/">Wikidata</a> fournit la liste des acteurs et actrices
+          candidats et leur nationalité (données sous licence CC0).
+        </li>
+        <li>
+          Les statistiques de consultation de{' '}
+          <a href="https://fr.wikipedia.org/">Wikipédia en français</a> (API Wikimedia) classent ces
+          candidats : le jeu propose les plus consultés des douze derniers mois.
+        </li>
+        <li>
+          <a href="https://www.themoviedb.org/">TMDB</a> fournit les films, les distributions, les
+          filmographies, les dates de naissance et les images.
+        </li>
+      </ul>
       <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-6">
         <a href="https://www.themoviedb.org/" aria-label="The Movie Database (TMDB)">
           <img src="/tmdb-logo.svg" alt="The Movie Database (TMDB)" className="h-6" />
         </a>
         <p className="m-0 text-muted">
-          Les films, les distributions et les images viennent de TMDB.
-          <br />
           This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise
           approved by TMDB.
         </p>

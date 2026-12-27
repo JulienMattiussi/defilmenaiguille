@@ -14,15 +14,18 @@ export function Avatar({
   person,
   size,
   tone = 'none',
+  morphName,
 }: {
   person: Person
   size: number
   tone?: keyof typeof TONES
+  /** view-transition-name, to glide between screens (see motion.ts) */
+  morphName?: string
 }) {
   return (
     <div
       className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border-[3px] bg-line font-display font-bold ${TONES[tone]}`}
-      style={{ width: size, height: size, fontSize: size / 3 }}
+      style={{ width: size, height: size, fontSize: size / 3, viewTransitionName: morphName }}
     >
       {person.profilePath ? (
         <img

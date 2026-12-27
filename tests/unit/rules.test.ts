@@ -6,6 +6,7 @@ import {
   missingMonths,
   monthWindow,
   parseCandidates,
+  parseCountries,
   pruneViews,
   rankPool,
   totalViews,
@@ -20,13 +21,21 @@ const row = (qid: string, tmdb: string, title = qid, links = '40') => ({
 
 const person = (cast: TmdbPerson['movie_credits']['cast'], department = 'Acting'): TmdbPerson => ({
   name: 'Someone',
+  adult: false,
   known_for_department: department,
   profile_path: null,
+  gender: 2,
+  birthday: null,
+  deathday: null,
   movie_credits: { cast },
 })
 
-const films = (count: number) =>
-  Array.from({ length: count }, (_, i) => ({ id: i + 1, character: `Role ${i}` }))
+const films = (count: number, lastYear = 2010) =>
+  Array.from({ length: count }, (_, i) => ({
+    id: i + 1,
+    character: `Role ${i}`,
+    release_date: `${lastYear - i}-05-01`,
+  }))
 
 describe('parseCandidates', () => {
   it('keeps one candidate per person, with the first valid TMDB id', () => {
@@ -82,9 +91,23 @@ describe('countFilms', () => {
 
 describe('isFilmActor', () => {
   it('needs the Acting department and enough films', () => {
-    expect(isFilmActor(person(films(10)))).toBe(true)
-    expect(isFilmActor(person(films(9)))).toBe(false)
+    expect(isFilmActor(person(films(15)))).toBe(true)
+    expect(isFilmActor(person(films(14)))).toBe(false)
     expect(isFilmActor(person(films(30), 'Directing'))).toBe(false)
+  })
+
+  it('needs a role in 1980 or later, archive footage aside', () => {
+    expect(isFilmActor(person(films(40, 1980)))).toBe(true)
+    expect(isFilmActor(person(films(40, 1965)))).toBe(false)
+    const archived = person([
+      ...films(40, 1941),
+      { id: 999, character: 'Self (archive footage)', release_date: '2005-01-01' },
+    ])
+    expect(isFilmActor(archived)).toBe(false)
+  })
+
+  it('leaves out the performers TMDB flags as adult', () => {
+    expect(isFilmActor({ ...person(films(400)), adult: true })).toBe(false)
   })
 })
 
@@ -136,5 +159,52 @@ describe('rankPool', () => {
   it('falls back to sitelinks', () => {
     const ids = rankPool(entries, 'sitelinks', ['2026-11']).map((a) => a.tmdbId)
     expect(ids).toEqual([1, 2, 3])
+  })
+})
+
+describe('parseCountries', () => {
+  const country = (qid: string, label: string, old = false, iso?: string) => ({
+    p: { value: `http://www.wikidata.org/entity/${qid}` },
+    label: { value: label },
+    old: { value: String(old) },
+    iso: iso ? { value: iso } : undefined,
+  })
+
+  it('prefers current countries, keeps historical ones only as a fallback', () => {
+    expect(
+      parseCountries([
+        country('Q1', 'Empire allemand', true),
+        country('Q1', 'Allemagne', false, 'DE'),
+        country('Q1', 'États-Unis', false, 'US'),
+        country('Q1', 'Allemagne', false, 'DE'),
+        country('Q2', 'Union soviétique', true),
+      ]),
+    ).toEqual({
+      Q1: [
+        { name: 'Allemagne', code: 'de' },
+        { name: 'États-Unis', code: 'us' },
+      ],
+      Q2: [{ name: 'Union soviétique', code: null }],
+    })
+  })
+})
+
+it('rankPool carries the card details', () => {
+  const [actor] = rankPool(
+    [
+      {
+        candidate: { qid: 'Q1', title: 'Q1', tmdbId: 1, sitelinks: 30 },
+        person: { ...person(films(12)), birthday: '1978-01-20' },
+        countries: [{ name: 'France', code: 'fr' }],
+      },
+    ],
+    'sitelinks',
+    [],
+  )
+  expect(actor).toMatchObject({
+    gender: 2,
+    birthday: '1978-01-20',
+    countries: [{ name: 'France', code: 'fr' }],
+    films: 12,
   })
 })

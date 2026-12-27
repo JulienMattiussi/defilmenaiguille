@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fetchText, HttpError } from './http.ts'
-import type { TmdbPerson } from './rules.ts'
+import type { TmdbCastCredit, TmdbPerson } from './rules.ts'
 
 const API = 'https://api.themoviedb.org/3'
 
@@ -29,17 +29,20 @@ export async function fetchPerson(
   const json = JSON.parse(body)
   const person: TmdbPerson = {
     name: json.name,
+    adult: json.adult === true,
     known_for_department: json.known_for_department ?? null,
     profile_path: json.profile_path ?? null,
+    gender: json.gender ?? 0,
+    birthday: json.birthday || null,
+    deathday: json.deathday || null,
     movie_credits: {
-      cast: (json.movie_credits?.cast ?? []).map(
-        (c: { id: number; character?: string; genre_ids?: number[]; video?: boolean }) => ({
-          id: c.id,
-          character: c.character,
-          genre_ids: c.genre_ids,
-          video: c.video,
-        }),
-      ),
+      cast: (json.movie_credits?.cast ?? []).map((c: TmdbCastCredit) => ({
+        id: c.id,
+        character: c.character,
+        genre_ids: c.genre_ids,
+        video: c.video,
+        release_date: c.release_date,
+      })),
     },
   }
   await mkdir(cacheDir, { recursive: true })

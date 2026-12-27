@@ -1,9 +1,18 @@
-import { drawTarget, giveUp, newGame, pickProposals, play, repeats, shareText } from '@/lib/game.ts'
-import { filmCast, person, personFilms } from '../fixtures.ts'
+import {
+  byYear,
+  poolFor,
+  drawTarget,
+  newGame,
+  pickProposals,
+  play,
+  repeats,
+  validFilms,
+} from '@/lib/game.ts'
+import { film, filmCast, person, personFilms } from '../fixtures.ts'
 
 const start = person(1, 'Omar Sy')
 const target = person(9, 'Bérénice Bejo')
-const fresh = () => newGame(start, target, 1000)
+const fresh = () => newGame(start, target, 'easy', 1000)
 
 describe('play', () => {
   it('accepts a first film only when the start person is in it', () => {
@@ -11,7 +20,7 @@ describe('play', () => {
     expect(refused.refusal).toBe(
       "Brice de Nice (2011) refusé : Omar Sy n'est pas dans la distribution.",
     )
-    expect(refused.game.refusals).toBe(1)
+    expect(refused.game.rejected.map((film) => film.id)).toEqual([100])
     expect(refused.game.steps).toHaveLength(0)
 
     const accepted = play(fresh(), filmCast(100, [2, 1]), 2000)
@@ -73,10 +82,30 @@ it('pickProposals returns distinct people from the pool', () => {
   expect(new Set(picked.map((p) => p.id)).size).toBe(3)
 })
 
-it('shareText lists the chain', () => {
-  let game = play(fresh(), filmCast(100, [1, 2], 'Intouchables'), 2000).game
-  game = play(game, filmCast(200, [2, 9], 'The Artist'), 3000).game
-  expect(shareText(giveUp(game, 0), 'https://x.dev')).toBe(
-    "De film en aiguille : d'Omar Sy à Bérénice Bejo en 2 films.\nIntouchables → The Artist\nhttps://x.dev",
-  )
+it('poolFor splits the pool at 50 films', () => {
+  const pool = [10, 49, 50, 300].map((films, id) => ({ ...person(id), films }))
+  expect(poolFor(pool, 'easy').map((a) => a.films)).toEqual([50, 300])
+  expect(poolFor(pool, 'hard').map((a) => a.films)).toEqual([10, 49])
+})
+
+describe('validFilms', () => {
+  const fetchFilms = async (id: number) => {
+    if (id === 3) throw new Error('down')
+    return personFilms(id, id === 1 ? [10, 11] : [id * 10, 10, id * 10 + 1])
+  }
+
+  it("lists the start person's films before the first link", async () => {
+    expect(await validFilms(fresh(), fetchFilms)).toEqual([film(10), film(11)])
+  })
+
+  it('merges the films of the last cast, best known first, without the last film', async () => {
+    const game = play(fresh(), filmCast(10, [1, 2, 3]), 2000).game
+    const ids = (await validFilms(game, fetchFilms)).map((found) => found.id)
+    expect(ids).toEqual([20, 11, 21])
+  })
+})
+
+it('byYear puts the oldest films first and unknown years last', () => {
+  const films = [film(1, 'A', '2010'), film(2, 'B', null), film(3, 'C', '1988')]
+  expect(byYear(films).map((found) => found.id)).toEqual([3, 1, 2])
 })

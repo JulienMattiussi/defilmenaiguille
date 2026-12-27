@@ -13,15 +13,18 @@ import { sleep } from './lib/http.ts'
 import { fetchMonthlyViews } from './lib/pageviews.ts'
 import {
   type Candidate,
+  type Country,
   type MonthlyViews,
   type RankedBy,
   type TmdbPerson,
   SITELINK_SLICES,
   candidatesQuery,
+  countriesQuery,
   isFilmActor,
   missingMonths,
   monthWindow,
   parseCandidates,
+  parseCountries,
   pruneViews,
   rankPool,
 } from './lib/rules.ts'
@@ -35,6 +38,8 @@ const POOL_FILE = new URL('public/pool.json', ROOT)
 const TMDB_WORKERS = 8
 /** About 3 requests a second: well below what Wikimedia tolerates from an identified client. */
 const PAGEVIEWS_GAP_MS = 300
+/** Batches small enough for a VALUES clause the endpoint answers quickly */
+const COUNTRY_BATCH = 300
 
 const { values } = parseArgs({
   options: { sample: { type: 'string' }, fresh: { type: 'boolean', default: false } },
@@ -53,8 +58,13 @@ const actors = await keepFilmActors(candidates)
 console.log(`${actors.length} film actors after the TMDB filter`)
 
 const { views, rankedBy } = await updateViews(actors)
+const countries = await loadCountries(actors.map((a) => a.candidate.qid))
 const pool = rankPool(
-  actors.map((a) => ({ ...a, views: views[a.candidate.qid] })),
+  actors.map((a) => ({
+    ...a,
+    views: views[a.candidate.qid],
+    countries: countries[a.candidate.qid],
+  })),
   rankedBy,
   window,
 )
@@ -77,6 +87,15 @@ async function loadCandidates(): Promise<Candidate[]> {
   const unique = [...new Map(all.map((c) => [c.qid, c])).values()]
   const sample = Number(values.sample)
   return sample > 0 ? unique.sort((a, b) => b.sitelinks - a.sitelinks).slice(0, sample) : unique
+}
+
+async function loadCountries(qids: string[]): Promise<Record<string, Country[]>> {
+  const all: Record<string, Country[]> = {}
+  for (let i = 0; i < qids.length; i += COUNTRY_BATCH) {
+    const batch = qids.slice(i, i + COUNTRY_BATCH).sort()
+    Object.assign(all, parseCountries(await sparql(countriesQuery(batch), CACHE, values.fresh)))
+  }
+  return all
 }
 
 async function keepFilmActors(list: Candidate[]) {

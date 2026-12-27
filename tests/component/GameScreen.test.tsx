@@ -7,14 +7,20 @@ import { film, filmCast, person } from '../fixtures.ts'
 
 vi.mock('@/lib/api.ts', () => ({
   imageUrl: (path: string) => path,
+  personUrl: (id: number) => `/person/${id}`,
+  filmUrl: (id: number) => `/movie/${id}`,
   searchFilms: async () => [film(100, 'Intouchables'), film(200, 'Brice de Nice', '2005')],
+  getPersonFilms: async (id: number) => ({
+    ...person(id),
+    films: [film(100, 'Intouchables'), film(300, 'Lupin')],
+  }),
   getFilmCast: async (id: number) =>
     id === 100 ? filmCast(100, [1, 2], 'Intouchables') : filmCast(200, [3], 'Brice de Nice'),
 }))
 
 function Harness() {
   const [game, setGame] = useState<Game>(
-    newGame(person(1, 'Omar Sy'), person(9, 'Bérénice Bejo'), 0),
+    newGame(person(1, 'Omar Sy'), person(9, 'Bérénice Bejo'), 'easy', 0),
   )
   return <GameScreen game={game} onChange={setGame} onGiveUp={() => {}} />
 }
@@ -27,6 +33,9 @@ it('refuses a film without the start person, then accepts one with them', async 
   await user.type(screen.getByRole('combobox'), 'in')
   await user.click(await screen.findByRole('option', { name: /Brice de Nice/ }))
   expect(await screen.findByText(/Brice de Nice \(2011\) refusé/)).toBeInTheDocument()
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  const bin = await screen.findByRole('region', { name: 'Corbeille' }, { timeout: 3000 })
+  expect(bin).toHaveTextContent('Brice de Nice')
   expect(screen.getByText((_, element) => element?.textContent === '1 refus')).toBeInTheDocument()
 
   await user.clear(screen.getByRole('combobox'))
@@ -36,4 +45,30 @@ it('refuses a film without the start person, then accepts one with them', async 
   expect(await screen.findByText('Dans Intouchables')).toBeInTheDocument()
   expect(screen.getByRole('combobox')).toHaveValue('')
   expect(screen.getByText(/Un film avec au moins un acteur de/)).toBeInTheDocument()
+
+  // The cast of the last film costs a point
+  expect(screen.queryByText('Person 2')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /Voir la distribution/ }))
+  expect(screen.getByText('Person 2')).toBeInTheDocument()
+  expect(
+    screen.getByText(
+      (_, element) => element?.tagName === 'STRONG' && element.textContent === '6 points',
+    ),
+  ).toBeInTheDocument()
+}, 10_000) // waits for the reject animation: slow when the whole suite runs
+
+it('offers only the valid films, even before typing, for two points', async () => {
+  const user = userEvent.setup()
+  render(<Harness />)
+  await user.click(screen.getByRole('button', { name: /films valides/ }))
+  expect(await screen.findByRole('option', { name: /Lupin/ })).toBeInTheDocument()
+  expect(screen.getByRole('option', { name: /Intouchables/ })).toBeInTheDocument()
+  expect(
+    screen.getByText(
+      (_, element) => element?.tagName === 'STRONG' && element.textContent === '2 points',
+    ),
+  ).toBeInTheDocument()
+
+  await user.type(screen.getByRole('combobox'), 'lup')
+  expect(screen.queryByRole('option', { name: /Intouchables/ })).not.toBeInTheDocument()
 })

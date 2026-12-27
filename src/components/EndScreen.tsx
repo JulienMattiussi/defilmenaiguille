@@ -1,20 +1,23 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Layout, Main, Pill } from '@/components/Layout.tsx'
 import { Timeline } from '@/components/Timeline.tsx'
-import { counted, deBefore, duration, plural } from '@/lib/format.ts'
-import { repeats, shareText, type Game } from '@/lib/game.ts'
+import { ScoreCount } from '@/components/ScoreCount.tsx'
+import { Victory } from '@/components/Victory.tsx'
+import { morph, reducedMotion } from '@/components/motion.ts'
+import { counted, deBefore, duration } from '@/lib/format.ts'
+import type { Game } from '@/lib/game.ts'
+import { score, scoreLines } from '@/lib/score.ts'
+import { shareText } from '@/lib/share.ts'
 
 export function EndScreen({ game, onReplay }: { game: Game; onReplay: () => void }) {
   const [shared, setShared] = useState<string | null>(null)
   const won = game.outcome === 'won'
-  const films = game.steps.length
-  const doubles = repeats(game)
-  const stats = [
-    { label: plural(films, 'film'), value: films },
-    { label: 'refus', value: game.refusals },
-    { label: plural(doubles, 'doublon'), value: doubles },
-    { label: 'temps', value: duration((game.endedAt ?? game.startedAt) - game.startedAt) },
-  ]
+  // Replay and share wait for the end of the tally
+  const [actions, setActions] = useState(!won)
+  const showActions = useCallback(() => setActions(true), [])
+  // A won game opens on the two ends of the chain meeting, then the tally
+  const [celebrating, setCelebrating] = useState(() => won && !reducedMotion())
+  const showScore = useCallback(() => morph(() => setCelebrating(false)), [])
 
   async function share() {
     const text = shareText(game, window.location.origin)
@@ -30,8 +33,16 @@ export function EndScreen({ game, onReplay }: { game: Game; onReplay: () => void
     }
   }
 
+  if (celebrating) {
+    return (
+      <Layout mode={game.mode}>
+        <Victory game={game} onDone={showScore} />
+      </Layout>
+    )
+  }
+
   return (
-    <Layout>
+    <Layout mode={game.mode}>
       <Main wide>
         <div className="flex flex-col gap-2.5">
           <p
@@ -44,46 +55,45 @@ export function EndScreen({ game, onReplay }: { game: Game; onReplay: () => void
           </h1>
         </div>
         <Timeline game={game} size="small" />
-        <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
-          {stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="flex flex-col-reverse gap-1.5 rounded-xl border border-line bg-surface p-5"
+        <p className="m-0 text-sm text-muted">
+          Temps : {duration((game.endedAt ?? game.startedAt) - game.startedAt)}
+        </p>
+        {won ? (
+          <ScoreCount lines={scoreLines(game)} total={score(game)} onDone={showActions} />
+        ) : (
+          <p className="m-0 text-muted">Pas de score pour une partie abandonnée.</p>
+        )}
+        {actions && (
+          <div className="animate-deal flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={onReplay}
+              className="flex min-h-13 cursor-pointer items-center rounded-full border-0 bg-start px-7 text-base font-semibold text-ink hover:bg-[#ffd27a]"
             >
-              <dt className="text-sm text-muted">{stat.label}</dt>
-              <dd className="m-0 font-display text-4xl font-bold">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={onReplay}
-            className="flex min-h-13 cursor-pointer items-center rounded-full border-0 bg-start px-7 text-base font-semibold text-ink hover:bg-[#ffd27a]"
-          >
-            Rejouer
-          </button>
-          {won && (
-            <Pill onClick={() => void share()} className="min-h-13 px-6 text-base">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
-              </svg>
-              Partager le résultat
-            </Pill>
-          )}
-          <span role="status" className="text-sm text-muted">
-            {shared}
-          </span>
-        </div>
+              Rejouer
+            </button>
+            {won && (
+              <Pill onClick={() => void share()} className="min-h-13 px-6 text-base">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
+                </svg>
+                Partager mon score
+              </Pill>
+            )}
+            <span role="status" className="text-sm text-muted">
+              {shared}
+            </span>
+          </div>
+        )}
       </Main>
     </Layout>
   )

@@ -1,5 +1,4 @@
-import { counted, de } from '@/lib/format.ts'
-import type { Film, FilmCast, Person, PersonFilms } from '@/lib/types.ts'
+import type { Actor, Film, FilmCast, Person, PersonFilms } from '@/lib/types.ts'
 
 /** Rules of a game, with no React: who to start from, who to reach, which film is accepted */
 
@@ -13,16 +12,37 @@ export interface Step {
 }
 
 export interface Game {
+  mode: Mode
   start: Person
   target: Person
   steps: Step[]
-  refusals: number
+  /** Refused films, oldest first: they end up in the bin */
+  rejected: Film[]
+  /** Paid helps, each counted once per link of the chain */
+  helps: Record<Help, number>
+  /** Helps bought for the current link of the chain */
+  bought: Help[]
   startedAt: number
   endedAt: number | null
   outcome: 'playing' | 'won' | 'gave-up'
 }
 
 type Random = () => number
+
+export type Mode = 'easy' | 'hard'
+
+/** films: only the valid films are offered; cast: the last film's cast is shown */
+export type Help = 'films' | 'cast'
+
+export const MODE_LABELS: Record<Mode, string> = { easy: 'Facile', hard: 'Difficile' }
+
+/** Prolific actors are easier to link: more films, more partners */
+const EASY_MIN_FILMS = 50
+
+/** The people a mode draws from, for the start as for the target */
+export function poolFor(pool: readonly Actor[], mode: Mode): Actor[] {
+  return pool.filter((actor) => (actor.films ?? 0) >= EASY_MIN_FILMS === (mode === 'easy'))
+}
 
 function shuffle<T>(items: readonly T[], random: Random): T[] {
   const copy = [...items]
@@ -66,12 +86,15 @@ export async function drawTarget(
   throw new Error('No target without a film in common')
 }
 
-export function newGame(start: Person, target: Person, now: number): Game {
+export function newGame(start: Person, target: Person, mode: Mode, now: number): Game {
   return {
+    mode,
     start,
     target,
     steps: [],
-    refusals: 0,
+    rejected: [],
+    helps: { films: 0, cast: 0 },
+    bought: [],
     startedAt: now,
     endedAt: null,
     outcome: 'playing',
@@ -93,7 +116,7 @@ export function play(game: Game, { film, cast }: FilmCast, now: number): PlayRes
       ? `aucun acteur en commun avec ${previous.film.title}`
       : `${game.start.name} n'est pas dans la distribution`
     return {
-      game: { ...game, refusals: game.refusals + 1 },
+      game: { ...game, rejected: [...game.rejected, film] },
       refusal: `${filmLabel(film)} refusé : ${reason}.`,
     }
   }
@@ -103,11 +126,56 @@ export function play(game: Game, { film, cast }: FilmCast, now: number): PlayRes
     game: {
       ...game,
       steps: [...game.steps, { film, cast, links, repeat }],
+      bought: [],
       outcome: won ? 'won' : 'playing',
       endedAt: won ? now : null,
     },
     refusal: null,
   }
+}
+
+/** Paid for once per link of the chain */
+export function buyHelp(game: Game, help: Help): Game {
+  if (game.bought.includes(help)) return game
+  return {
+    ...game,
+    helps: { ...game.helps, [help]: game.helps[help] + 1 },
+    bought: [...game.bought, help],
+  }
+}
+
+/** Filmographies asked at once, not to flood the API with a big cast */
+const HINT_BATCH = 8
+
+/**
+ * Every film that can come next: the start's films, then those of anyone in the last film.
+ * Each filmography is sorted best known first, so taking them in turns keeps famous films on top.
+ */
+export async function validFilms(
+  game: Game,
+  fetchFilms: (id: number) => Promise<PersonFilms>,
+): Promise<Film[]> {
+  const last = game.steps.at(-1)
+  const people = last?.cast ?? [game.start]
+  const lists: Film[][] = []
+  for (let i = 0; i < people.length; i += HINT_BATCH) {
+    const batch = people.slice(i, i + HINT_BATCH).map((person) => fetchFilms(person.id))
+    for (const result of await Promise.allSettled(batch)) {
+      if (result.status === 'fulfilled') lists.push(result.value.films)
+    }
+  }
+  if (lists.length === 0) throw new Error('No filmography available')
+  const seen = new Map<number, Film | null>()
+  // Every actor of the last film played in it: offering it again would make no progress
+  if (last) seen.set(last.film.id, null)
+  const longest = Math.max(...lists.map((films) => films.length))
+  for (let rank = 0; rank < longest; rank++) {
+    for (const films of lists) {
+      const film = films[rank]
+      if (film && !seen.has(film.id)) seen.set(film.id, film)
+    }
+  }
+  return [...seen.values()].filter((film) => film !== null)
 }
 
 export function giveUp(game: Game, now: number): Game {
@@ -118,12 +186,11 @@ export function repeats(game: Game): number {
   return game.steps.filter((step) => step.repeat).length
 }
 
-function filmLabel(film: Film): string {
-  return film.year ? `${film.title} (${film.year})` : film.title
+/** Oldest first, films without a year at the end */
+export function byYear(films: readonly Film[]): Film[] {
+  return [...films].sort((a, b) => (a.year ?? '9999').localeCompare(b.year ?? '9999'))
 }
 
-export function shareText(game: Game, url: string): string {
-  const chain = game.steps.map((step) => step.film.title).join(' → ')
-  const films = counted(game.steps.length, 'film')
-  return `De film en aiguille : ${de(game.start.name)} à ${game.target.name} en ${films}.\n${chain}\n${url}`
+export function filmLabel(film: Film): string {
+  return film.year ? `${film.title} (${film.year})` : film.title
 }
