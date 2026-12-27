@@ -1,7 +1,7 @@
 # De film en aiguille
 
-> Titre provisoire. Projet initialisé : le script du pool existe, le jeu reste à
-> construire. Compléter ce fichier au fur et à mesure, dans la même tâche que chaque
+> Titre provisoire. Première version jouable : pool mensuel, choix du départ, partie,
+> écran de fin. Compléter ce fichier au fur et à mesure, dans la même tâche que chaque
 > changement.
 
 Jeu web en **français** : le jeu donne deux acteurs ou actrices, et le joueur doit les
@@ -72,8 +72,8 @@ Conditions lues le 27 décembre 2026 sur themoviedb.org/api-terms-of-use (versio
   d'abonnement. Les dons ne sont pas mentionnés : ne pas en ajouter sans demander à TMDB.
 - **Attribution obligatoire** : logo TMDB officiel non modifié et la mention « This
   website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise
-  approved by TMDB ». Prévu : une mention courte en pied de page, renvoyant à une page
-  À propos qui porte le logo et la phrase officielle.
+  approved by TMDB ». Fait : une mention courte en pied de page, renvoyant à la page
+  À propos (`#a-propos`) qui porte le logo (`public/tmdb-logo.svg`) et la phrase officielle.
 - **Copie locale au plus 6 mois** : le pool généré doit être régénéré au moins tous les
   6 mois. Tout le reste (castings, filmographies, affiches) s'appelle à la volée.
 - Affiches et photos : charger depuis le CDN d'images de TMDB, ne pas les copier dans le
@@ -86,8 +86,15 @@ Conditions lues le 27 décembre 2026 sur themoviedb.org/api-terms-of-use (versio
   confirmation écrite à TMDB.
 
 **Clé d'API** : l'*API Read Access Token* (en-tête `Authorization: Bearer ...`) est dans
-`.env.local` (`TMDB_READ_TOKEN`), exclu de git. Jamais dans le dépôt. À trancher :
-l'exposer au navigateur (jeton de lecture seule) ou passer par une fonction Vercel.
+`.env.local` (`TMDB_READ_TOKEN`), exclu de git. Jamais dans le dépôt. Il est aussi dans
+les variables d'environnement Vercel et dans les secrets GitHub (pour le pool).
+
+**Le navigateur ne voit jamais le jeton** : il appelle la fonction Vercel `api/tmdb.ts`
+(`?search=`, `?movie=`, `?person=`), qui relaie vers TMDB et ne renvoie que les formes du
+jeu (`src/lib/types.ts`). Toute la connaissance de TMDB tient dans `server/tmdb.ts` :
+changer de source, c'est réécrire ce fichier. Le CDN Vercel garde les réponses (1 jour
+pour la recherche, 7 jours pour castings et filmographies). En dev, `server/devApi.ts`
+sert `api/*.ts` depuis Vite et lit `.env.local`.
 
 **Endpoints** (tous avec `language=fr-FR`) :
 
@@ -150,8 +157,8 @@ qu'un majorant, pas le plus court chemin.
 
 - React 19, TypeScript strict (`noUncheckedIndexedAccess`), Vite, Tailwind CSS v4
   (couleurs de la maquette dans `src/index.css`). Port de dev : 1555.
-- Vitest (environnement `node` pour l'instant). Testing Library, jsdom et Playwright
-  (Chromium, un worker) à ajouter avec les premiers composants.
+- Vitest (jsdom) et Testing Library : `tests/unit/` pour la logique pure,
+  `tests/component/` pour les écrans. Playwright (Chromium, un worker) reste à ajouter.
 - ESLint, Prettier, Knip, Makefile (`make help` liste tout ; `make check` = build, lint,
   types, knip, format, tests).
 - Node 26 (`.nvmrc`, ignoré par le `.gitignore` global de l'auteur, et `engines` dans
@@ -170,8 +177,17 @@ scripts/lib/tmdb.ts       personne + filmographie TMDB, cache par mois
 scripts/lib/pageviews.ts  consultations mensuelles fr.wikipedia
 data/pageviews.json       cache commité des consultations (12 mois glissants)
 public/pool.json          pool d'acteurs servi au jeu
-src/                      application React (pour l'instant une page d'attente)
-tests/unit/               tests Vitest
+api/tmdb.ts               fonction Vercel : relais TMDB, jeton côté serveur
+server/tmdb.ts            requêtes TMDB et mise en forme des réponses (testé)
+server/devApi.ts          sert api/*.ts sous Vite en dev
+src/lib/types.ts          formes du jeu (Person, Film, FilmCast, PersonFilms)
+src/lib/game.ts           règles de la partie : tirage, validation, doublons (testé)
+src/lib/format.ts         tournures françaises : élision, pluriels, durées (testé)
+src/lib/api.ts            appels du navigateur (/api/tmdb, /pool.json, images TMDB)
+src/App.tsx               enchaînement des écrans, routes #regles et #a-propos
+src/components/           écrans (Choose, Game, End, Pages) et briques (Timeline...)
+tests/unit/               tests de la logique pure
+tests/component/          tests des écrans (Testing Library, api simulée)
 ```
 
 ---
@@ -195,7 +211,7 @@ tests/unit/               tests Vitest
 
 ## Prochaines étapes
 
-1. Ajouter le secret `TMDB_READ_TOKEN` au dépôt GitHub, puis lancer une première
-   génération complète du pool.
-2. Trancher l'exposition du jeton TMDB côté jeu (navigateur ou fonction Vercel).
-3. Construire la partie : tirage, saisie avec autocomplétion, validation, frise.
+1. Vérifier la première génération complète du pool (lancée le 27 décembre 2026).
+2. Jouer quelques parties en vrai et ajuster (ordre des suggestions, textes).
+3. Ajouter Playwright pour un parcours de bout en bout.
+4. Trancher les points ouverts des règles : score, défi du jour, séries.

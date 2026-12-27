@@ -4,10 +4,14 @@
   --color-ink: #12141a;
   --color-surface: #1c1f27;
   --color-line: #2a2e38;
+  --color-line-strong: #3a3f4b;
+  --color-card: #262a33;
+  --color-faint: #6b7180;
   --color-text: #f3efe6;
   --color-muted: #a9adb8;
   --color-start: #f2b134;
   --color-goal: #6fd3c9;
+  --color-error: #ff9b8a;
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-display: 'Space Grotesk', sans-serif;
 }
@@ -17,4 +21,12 @@ body {
   background: var(--color-ink);
   color: var(--color-text);
   font-family: var(--font-sans);
+}
+
+a {
+  color: var(--color-start);
+}
+
+a:hover {
+  color: #ffd27a;
 }

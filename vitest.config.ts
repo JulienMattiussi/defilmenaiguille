@@ -5,13 +5,14 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      environment: 'node',
+      environment: 'jsdom',
       globals: true,
-      include: ['tests/unit/**/*.test.ts'],
+      setupFiles: ['./tests/setup.ts'],
+      include: ['tests/unit/**/*.test.ts', 'tests/component/**/*.test.tsx'],
       coverage: {
         provider: 'v8',
         reporter: ['text', 'lcov'],
-        include: ['src/lib/**', 'scripts/lib/**'],
+        include: ['src/lib/**', 'scripts/lib/**', 'server/**'],
       },
     },
   }),

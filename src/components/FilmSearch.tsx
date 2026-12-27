@@ -1,0 +1,111 @@
+import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
+import type { Film } from '@/lib/types.ts'
+
+const MIN_LENGTH = 2
+const DEBOUNCE_MS = 250
+
+/** Title input with TMDB suggestions; the year tells homonyms apart */
+export function FilmSearch({
+  label,
+  search,
+  onPick,
+  busy,
+}: {
+  label: ReactNode
+  search: (query: string, signal: AbortSignal) => Promise<Film[]>
+  onPick: (film: Film) => Promise<boolean>
+  busy: boolean
+}) {
+  const id = useId()
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<{ query: string; films: Film[] }>({ query: '', films: [] })
+  const [active, setActive] = useState(0)
+  const trimmed = query.trim()
+  const films = trimmed.length >= MIN_LENGTH && results.query === trimmed ? results.films : []
+
+  useEffect(() => {
+    if (trimmed.length < MIN_LENGTH) return
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      search(trimmed, controller.signal)
+        .then((found) => {
+          setResults({ query: trimmed, films: found })
+          setActive(0)
+        })
+        .catch(() => {})
+    }, DEBOUNCE_MS)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [trimmed, search])
+
+  async function pick(film: Film | undefined) {
+    if (!film || busy) return
+    if (await onPick(film)) setQuery('')
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setActive((current) => (current + step + films.length) % Math.max(films.length, 1))
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      void pick(films[active])
+    } else if (event.key === 'Escape') {
+      setQuery('')
+    }
+  }
+
+  const listId = `${id}-list`
+  return (
+    <div className="flex flex-col gap-2.5">
+      <label htmlFor={id} className="text-[15px] text-muted">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="text"
+        role="combobox"
+        aria-expanded={films.length > 0}
+        aria-controls={listId}
+        aria-activedescendant={films.length > 0 ? `${id}-${active}` : undefined}
+        aria-busy={busy}
+        autoComplete="off"
+        autoFocus
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={onKeyDown}
+        placeholder="Titre du film"
+        className="box-border h-14 w-full rounded-xl border-2 border-line-strong bg-surface px-5 font-[inherit] text-lg text-text outline-none placeholder:text-faint focus:border-start"
+      />
+      {films.length > 0 && (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label="Suggestions"
+          className="m-0 flex list-none flex-col rounded-xl border border-line-strong bg-surface p-1.5"
+        >
+          {films.map((film, index) => (
+            <li
+              key={film.id}
+              id={`${id}-${index}`}
+              role="option"
+              aria-selected={index === active}
+              onMouseEnter={() => setActive(index)}
+              onMouseDown={(event) => {
+                event.preventDefault()
+                void pick(film)
+              }}
+              className={`flex cursor-pointer justify-between gap-3 rounded-lg px-3.5 py-3 ${index === active ? 'bg-line font-semibold' : ''}`}
+            >
+              <span>{film.title}</span>
+              <span className="font-normal text-muted">{film.year ?? ''}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
