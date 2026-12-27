@@ -1,12 +1,12 @@
-import { counted, plural } from '@/lib/format.ts'
-import { repeats, type Game, type Help } from '@/lib/game.ts'
+import { counted, de, plural } from '@/lib/format.ts'
+import { repeats, type Game, type Help, type Mode } from '@/lib/game.ts'
 
 /** The lower the better: every film costs, refused and repeated films cost more */
-const FILM_POINTS = { easy: 2, hard: 1 }
-const REPEAT_POINTS = 1
-const BIN_POINTS = 3
+export const FILM_POINTS: Record<Mode, number> = { easy: 3, medium: 2, hard: 1 }
+export const REPEAT_POINTS = 1
+export const BIN_POINTS = 3
 /** Seeing the valid films does more of the work than seeing the cast */
-export const HELP_POINTS: Record<Help, number> = { films: 2, cast: 1 }
+export const HELP_POINTS: Record<Help, number> = { films: 2, cast: 1, target: 2 }
 
 export interface ScoreLine {
   label: string
@@ -36,6 +36,11 @@ export function scoreLines(game: Game): ScoreLine[] {
       label: `${counted(game.helps.cast, 'distribution')} ${plural(game.helps.cast, 'consultée')}`,
       count: game.helps.cast,
       each: HELP_POINTS.cast,
+    },
+    {
+      label: `Films ${de(game.target.name)} ${game.helps.target ? 'consultés' : 'non consultés'}`,
+      count: game.helps.target,
+      each: HELP_POINTS.target,
     },
   ].map((line) => ({ ...line, points: line.count * line.each }))
 }

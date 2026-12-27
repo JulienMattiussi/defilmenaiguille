@@ -25,5 +25,5 @@ it('tallies the points before offering a new game', async () => {
   const tally = screen.getByRole('region', { name: 'Décompte des points' })
   expect(tally).toHaveTextContent('1 film dans la frise')
   expect(tally).toHaveTextContent('1 film à la corbeille')
-  expect(tally).toHaveTextContent('5 points')
+  expect(tally).toHaveTextContent('6 points')
 }, 10_000) // plays the whole tally animation

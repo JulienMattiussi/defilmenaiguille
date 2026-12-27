@@ -50,7 +50,10 @@ export function Timeline({
 
   return (
     <ScrollFade scroller={scroller}>
-      <ol aria-label="Frise de la partie" className="m-0 flex min-w-max list-none items-center p-0">
+      <ol
+        aria-label="Frise de la partie"
+        className="m-0 flex w-full min-w-max list-none items-center p-0"
+      >
         <PersonNode person={game.start} tone="start" size={s} />
         {count > 0 ? <Line className="w-10 bg-start" /> : <Dashed className="w-10" />}
         {game.steps.map((step, index) => (
@@ -75,7 +78,7 @@ function Ending({ game, size, rejecting }: { game: Game; size: Size; rejecting: 
   if (game.outcome === 'won') {
     return (
       <>
-        <Line className="w-7 bg-goal" />
+        <Line className="min-w-7 flex-1 bg-goal" />
         <PersonNode person={game.target} tone="goal" size={size} />
       </>
     )
@@ -99,7 +102,8 @@ function Ending({ game, size, rejecting }: { game: Game; size: Size; rejecting: 
           )}
         </>
       )}
-      <Dashed className="w-[120px]" />
+      {/* Stretches so the two ends span the whole width from the start */}
+      <Dashed className="min-w-[120px] flex-1" />
       <PersonNode person={game.target} tone="pending" size={size} />
     </>
   )

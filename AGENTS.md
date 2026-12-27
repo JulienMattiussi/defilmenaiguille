@@ -31,9 +31,14 @@ Vérifier la disponibilité du nom de domaine avant de choisir.
 
 Décidé avec l'auteur (27 décembre 2026) :
 
-- **Niveau**, choisi avant le départ : _Facile_ ne tire que des acteurs de 50 films et
-  plus (départ et arrivée), _Difficile_ que des acteurs de moins de 50 films
-  (`poolFor` dans `src/lib/game.ts`). La médiane du pool est d'environ 46 films.
+- **Niveau**, choisi avant le départ (`poolFor` et `targetPool` dans `src/lib/game.ts`,
+  couleurs dans `src/components/levels.ts`) :
+  - _Facile_ : acteurs de 50 films et plus, et l'arrivée vient du même cinéma que le
+    départ (nationalité commune, tous les pays anglophones comptant pour un seul cinéma :
+    relier un Français à Hollywood restait trop dur). Si ce cinéma compte moins de 10
+    personnes, l'arrivée est tirée sans restriction.
+  - _Moyen_ : acteurs de 50 films et plus, de tous les cinémas.
+  - _Difficile_ : acteurs de moins de 50 films. La médiane du pool est d'environ 46 films.
 - **Départ** : le jeu propose 3 acteurs ou actrices du pool, le joueur en choisit un
   (acteur 1). Le jeu tire alors au hasard l'acteur 2 dans le pool : absent des 3
   proposés, et sans film en commun avec l'acteur 1 (vérifié en comparant leurs deux
@@ -51,7 +56,8 @@ Décidé avec l'auteur (27 décembre 2026) :
 - **Aucun refus par manque de notoriété** : tout film du catalogue TMDB est accepté s'il
   respecte la règle. La notoriété ne sert qu'à constituer le pool.
 - **Film refusé** : il se pose dans la frise, se fait barrer, puis tombe dans une
-  corbeille visible sous la saisie (`Bin.tsx`), pour ne pas le reproposer.
+  corbeille visible sous la saisie, en vignettes barrées (`Bin.tsx`), pour ne pas le
+  reproposer.
 - **Pas de retour en arrière** : un film peut être reproposé (il doit respecter la règle
   comme les autres), il s'ajoute à la frise. Les doublons sont mis en avant dans la frise
   ou dans le résumé de fin.
@@ -72,19 +78,23 @@ Décidé avec l'auteur (27 décembre 2026) :
   Données). Le jeu ne garantit ni n'affiche de chemin optimal.
 
 - **Score**, le plus petit gagne (`src/lib/score.ts`) : chaque film de la frise vaut
-  2 points en facile, 1 en difficile ; un doublon coûte 1 point de plus ; chaque film de
+  3 points en facile, 2 en moyen, 1 en difficile ; un doublon coûte 1 point de plus ; chaque film de
   la corbeille 3 points ; 1 ou 2 points par aide achetée (voir ci-dessous). Pas de score pour
   une partie abandonnée. L'écran de fin fait un décompte animé ligne par ligne
   (`ScoreCount.tsx`), puis propose de rejouer et de partager le score (niveau, score,
   chaîne de films). Les points s'affichent avec leur logo, une bobine (`Points.tsx`).
-- **Aides payantes**, à chaque maillon (`buyHelp` dans `game.ts`, coûts `HELP_POINTS`
-  dans `score.ts`), le bouton revient au maillon suivant :
-  - **Distribution du dernier film** (1 point) : masquée par défaut (`CastPanel.tsx`).
+- **Aides payantes** (« Coups de pouce », colonne à droite de la saisie,
+  `HelpPanel.tsx`), à chaque maillon (`buyHelp` dans `game.ts`, coûts `HELP_POINTS`
+  dans `score.ts`), le bouton revient au maillon suivant, sauf mention contraire :
+  - **Distribution du dernier film** (1 point) : masquée par défaut.
   - **Films valides** (2 points, l'aide la plus forte) : la saisie ne propose plus que
     les films de l'acteur de départ, ou de toute la distribution du dernier film de la
     frise (sauf ce film), liste visible avant toute frappe et filtrée par le texte saisi
     (`validFilms` dans `game.ts`, filmographies demandées par lots de 8). La liste
     montre les 60 films les plus connus qui correspondent, rangés par année.
+  - **Films de l'arrivée** (2 points) : sa filmographie, les plus connus en tête. Payée
+    une seule fois : elle reste affichée jusqu'à la fin de la partie (`LINK_HELPS` dans
+    `game.ts` liste les aides qui se rachètent à chaque maillon).
 
 Encore ouvert :
 

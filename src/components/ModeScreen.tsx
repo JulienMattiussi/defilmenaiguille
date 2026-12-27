@@ -1,18 +1,13 @@
 import { Main } from '@/components/Layout.tsx'
-import { MODE_LABELS, type Mode } from '@/lib/game.ts'
+import { LEVEL_TONES } from '@/components/levels.ts'
+import { MODE_LABELS, MODES, type Mode } from '@/lib/game.ts'
 
-const MODES: { mode: Mode; text: string; tone: string }[] = [
-  {
-    mode: 'easy',
-    text: 'Des acteurs et actrices de 50 films et plus : beaucoup de partenaires, des chemins plus courts.',
-    tone: 'text-goal',
-  },
-  {
-    mode: 'hard',
-    text: 'Des acteurs et actrices de moins de 50 films : peu de partenaires, il faudra ruser.',
-    tone: 'text-start',
-  },
-]
+const TEXTS: Record<Mode, string> = {
+  easy: "Des acteurs et actrices de 50 films et plus, et quelqu'un à rejoindre du même cinéma : Hollywood avec Hollywood, Paris avec Paris.",
+  medium:
+    "Des acteurs et actrices de 50 films et plus, de tous les cinémas : il faudra parfois traverser l'Atlantique.",
+  hard: 'Des acteurs et actrices de moins de 50 films : peu de partenaires, il faudra ruser.',
+}
 
 /** First step of a game: the level decides who can be drawn, at the start and at the end */
 export function ModeScreen({
@@ -36,20 +31,22 @@ export function ModeScreen({
         </p>
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-6">
-        {MODES.map((option, index) => (
+        {MODES.map((mode, index) => (
           <button
-            key={option.mode}
+            key={mode}
             type="button"
-            onClick={() => onMode(option.mode)}
+            onClick={() => onMode(mode)}
             style={{ animationDelay: `${index * 90}ms` }}
             className="animate-deal flex cursor-pointer flex-col gap-4 rounded-2xl border border-line bg-surface p-8 text-left text-text hover:border-start focus-visible:border-start"
           >
-            <span className={`font-display text-[40px] leading-none font-bold ${option.tone}`}>
-              {MODE_LABELS[option.mode]}
+            <span
+              className={`font-display text-[40px] leading-none font-bold ${LEVEL_TONES[mode].text}`}
+            >
+              {MODE_LABELS[mode]}
             </span>
-            <span className="text-[17px] leading-normal text-muted">{option.text}</span>
+            <span className="text-[17px] leading-normal text-muted">{TEXTS[mode]}</span>
             <span className="mt-auto text-sm text-faint">
-              {counts[option.mode].toLocaleString('fr-FR')} acteurs et actrices possibles
+              {counts[mode].toLocaleString('fr-FR')} acteurs et actrices possibles
             </span>
           </button>
         ))}

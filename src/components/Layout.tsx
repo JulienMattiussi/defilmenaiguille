@@ -1,12 +1,8 @@
+import { LEVEL_TONES } from '@/components/levels.ts'
 import { MODE_LABELS, type Mode } from '@/lib/game.ts'
 import { useContext, type ReactNode } from 'react'
 import { ExternalLink } from '@/components/ExternalLink.tsx'
 import { HomeContext } from '@/components/homeContext.ts'
-
-const LEVEL_TONES: Record<Mode, string> = {
-  easy: 'border-goal text-goal',
-  hard: 'border-start text-start',
-}
 
 export function Layout({
   aside,
@@ -35,7 +31,7 @@ export function Layout({
         </a>
         {mode && (
           <span
-            className={`mr-auto rounded-full border-2 px-3 py-0.5 text-[13px] font-semibold tracking-wider uppercase ${LEVEL_TONES[mode]}`}
+            className={`mr-auto rounded-full border-2 px-3 py-0.5 text-[13px] font-semibold tracking-wider uppercase ${LEVEL_TONES[mode].border} ${LEVEL_TONES[mode].text}`}
           >
             <span className="sr-only">Niveau </span>
             {MODE_LABELS[mode]}

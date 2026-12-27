@@ -21,6 +21,11 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
   },
   {
+    // Hooks without markup (useValidFilms.ts) follow the same rules
+    files: ['src/components/**/*.ts'],
+    extends: [reactHooks.configs.flat.recommended],
+  },
+  {
     files: ['scripts/**/*.ts', 'api/**/*.ts', 'server/**/*.ts', '*.config.ts'],
     languageOptions: { globals: globals.node },
   },

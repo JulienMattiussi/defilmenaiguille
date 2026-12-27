@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GameScreen } from '@/components/GameScreen.tsx'
 import { newGame, type Game } from '@/lib/game.ts'
@@ -42,17 +42,17 @@ it('refuses a film without the start person, then accepts one with them', async 
   await user.type(screen.getByRole('combobox'), 'int')
   await screen.findByRole('option', { name: /Intouchables/ })
   await user.keyboard('{Enter}')
-  expect(await screen.findByText('Dans Intouchables')).toBeInTheDocument()
+  expect(await screen.findByText('Distribution de Intouchables')).toBeInTheDocument()
   expect(screen.getByRole('combobox')).toHaveValue('')
   expect(screen.getByText(/Un film avec au moins un acteur de/)).toBeInTheDocument()
 
   // The cast of the last film costs a point
   expect(screen.queryByText('Person 2')).not.toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: /Voir la distribution/ }))
+  await user.click(screen.getByRole('button', { name: /Débloquer : Distribution/ }))
   expect(screen.getByText('Person 2')).toBeInTheDocument()
   expect(
     screen.getByText(
-      (_, element) => element?.tagName === 'STRONG' && element.textContent === '6 points',
+      (_, element) => element?.tagName === 'STRONG' && element.textContent === '7 points',
     ),
   ).toBeInTheDocument()
 }, 10_000) // waits for the reject animation: slow when the whole suite runs
@@ -60,7 +60,7 @@ it('refuses a film without the start person, then accepts one with them', async 
 it('offers only the valid films, even before typing, for two points', async () => {
   const user = userEvent.setup()
   render(<Harness />)
-  await user.click(screen.getByRole('button', { name: /films valides/ }))
+  await user.click(screen.getByRole('button', { name: /Films valides/ }))
   expect(await screen.findByRole('option', { name: /Lupin/ })).toBeInTheDocument()
   expect(screen.getByRole('option', { name: /Intouchables/ })).toBeInTheDocument()
   expect(
@@ -71,4 +71,12 @@ it('offers only the valid films, even before typing, for two points', async () =
 
   await user.type(screen.getByRole('combobox'), 'lup')
   expect(screen.queryByRole('option', { name: /Intouchables/ })).not.toBeInTheDocument()
+})
+
+it("shows the target's films for two points, for the rest of the game", async () => {
+  const user = userEvent.setup()
+  render(<Harness />)
+  await user.click(screen.getByRole('button', { name: /Films de Bérénice Bejo/ }))
+  const card = screen.getByRole('region', { name: 'Films de Bérénice Bejo' })
+  expect(await within(card).findByText('Lupin (2011)')).toBeInTheDocument()
 })

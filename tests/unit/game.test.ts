@@ -6,6 +6,7 @@ import {
   pickProposals,
   play,
   repeats,
+  targetPool,
   validFilms,
 } from '@/lib/game.ts'
 import { film, filmCast, person, personFilms } from '../fixtures.ts'
@@ -85,6 +86,7 @@ it('pickProposals returns distinct people from the pool', () => {
 it('poolFor splits the pool at 50 films', () => {
   const pool = [10, 49, 50, 300].map((films, id) => ({ ...person(id), films }))
   expect(poolFor(pool, 'easy').map((a) => a.films)).toEqual([50, 300])
+  expect(poolFor(pool, 'medium').map((a) => a.films)).toEqual([50, 300])
   expect(poolFor(pool, 'hard').map((a) => a.films)).toEqual([10, 49])
 })
 
@@ -108,4 +110,25 @@ describe('validFilms', () => {
 it('byYear puts the oldest films first and unknown years last', () => {
   const films = [film(1, 'A', '2010'), film(2, 'B', null), film(3, 'C', '1988')]
   expect(byYear(films).map((found) => found.id)).toEqual([3, 1, 2])
+})
+
+describe('targetPool', () => {
+  const actor = (id: number, ...codes: string[]) => ({
+    ...person(id),
+    countries: codes.map((code) => ({ name: code, code })),
+  })
+  const french = Array.from({ length: 10 }, (_, i) => actor(100 + i, 'fr'))
+  const anglo = Array.from({ length: 10 }, (_, i) => actor(200 + i, i % 2 ? 'us' : 'gb'))
+  const pool = [...french, ...anglo, actor(300, 'it')]
+
+  it('keeps the start sphere in easy mode, all English-speaking countries together', () => {
+    const start = actor(1, 'us')
+    expect(targetPool(pool, start, 'easy')).toEqual(anglo)
+    expect(targetPool(pool, actor(2, 'fr', 'ca'), 'easy')).toHaveLength(20)
+  })
+
+  it('draws from anyone when the sphere is too small, or in other modes', () => {
+    expect(targetPool(pool, actor(3, 'it'), 'easy')).toHaveLength(pool.length)
+    expect(targetPool(pool, actor(1, 'us'), 'medium')).toHaveLength(pool.length)
+  })
 })

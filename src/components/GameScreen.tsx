@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Bin } from '@/components/Bin.tsx'
-import { CastPanel } from '@/components/CastPanel.tsx'
+import { HelpPanel } from '@/components/HelpPanel.tsx'
+import { useValidFilms } from '@/components/useValidFilms.ts'
 import { FilmSearch } from '@/components/FilmSearch.tsx'
 import { Layout, Main, Pill } from '@/components/Layout.tsx'
 import { Timeline } from '@/components/Timeline.tsx'
-import { getFilmCast, getPersonFilms, searchFilms } from '@/lib/api.ts'
+import { getFilmCast, searchFilms } from '@/lib/api.ts'
 import { deBefore, plural } from '@/lib/format.ts'
-import { buyHelp, play, validFilms, type Game } from '@/lib/game.ts'
-import { HELP_POINTS, score } from '@/lib/score.ts'
+import { play, type Game } from '@/lib/game.ts'
+import { score } from '@/lib/score.ts'
 import { Points } from '@/components/Points.tsx'
 import type { Film } from '@/lib/types.ts'
 
@@ -64,7 +65,7 @@ export function GameScreen({
         </h1>
         <Timeline game={game} size="large" rejecting={rejecting} />
         <div className="flex flex-wrap items-start gap-8">
-          <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-2.5">
+          <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-2.5">
             <FilmSearch
               label={
                 last ? (
@@ -90,60 +91,13 @@ export function GameScreen({
               }
               choices={valid.films}
             />
-            <div className="flex min-h-9 items-center text-sm text-muted">
-              {!game.bought.includes('films') ? (
-                <Pill onClick={() => onChange(buyHelp(game, 'films'))}>
-                  <span>
-                    Ne proposer que les films valides (
-                    <Points value={HELP_POINTS.films} sign="+" />)
-                  </span>
-                </Pill>
-              ) : valid.films ? (
-                <span>Seuls les films valides sont proposés : tape pour filtrer la liste.</span>
-              ) : valid.failed ? (
-                <span className="text-error">
-                  La liste des films valides n'a pas pu être chargée.
-                </span>
-              ) : (
-                <span>Recherche des films valides...</span>
-              )}
-            </div>
             <Bin films={binned} />
           </div>
-          {last && (
-            <CastPanel
-              step={last}
-              shown={game.bought.includes('cast')}
-              onBuy={() => onChange(buyHelp(game, 'cast'))}
-            />
-          )}
+          <HelpPanel game={game} valid={valid} onChange={onChange} />
         </div>
       </Main>
     </Layout>
   )
-}
-
-/** The films that can come next, once paid for, for the current link of the chain */
-function useValidFilms(game: Game): { films: Film[] | null; failed: boolean } {
-  const [found, setFound] = useState<{ link: number; films: Film[] | null } | null>(null)
-  const link = game.steps.length
-  const hinted = game.bought.includes('films')
-  const current = hinted && found?.link === link ? found : null
-
-  useEffect(() => {
-    if (!hinted) return
-    let live = true
-    validFilms(game, getPersonFilms)
-      .then((films) => live && setFound({ link, films }))
-      .catch(() => live && setFound({ link, films: null }))
-    return () => {
-      live = false
-    }
-    // Only a new link of the chain changes the valid films
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hinted, link])
-
-  return { films: current?.films ?? null, failed: current !== null && current.films === null }
 }
 
 function Stats({ game, onGiveUp }: { game: Game; onGiveUp: () => void }) {

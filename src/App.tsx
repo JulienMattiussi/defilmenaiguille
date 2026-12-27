@@ -22,8 +22,10 @@ import {
   drawTarget,
   giveUp,
   newGame,
+  MODES,
   pickProposals,
   poolFor,
+  targetPool,
   type Game,
   type Mode,
 } from '@/lib/game.ts'
@@ -47,6 +49,11 @@ export function App() {
   const [mode, setMode] = useState<Mode>('easy')
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' })
   const modePool = useMemo(() => poolFor(pool, mode), [pool, mode])
+  const counts = useMemo(
+    () =>
+      Object.fromEntries(MODES.map((m) => [m, poolFor(pool, m).length])) as Record<Mode, number>,
+    [pool],
+  )
 
   useEffect(() => {
     loadPool()
@@ -72,13 +79,14 @@ export function App() {
 
   const toModes = () => setPhase({ kind: 'mode' })
 
-  async function start(person: Person, proposals: Person[]) {
+  async function start(person: Actor, proposals: Actor[]) {
     const others = modePool.filter((actor) => !proposals.some((p) => p.id === actor.id))
     const faces = pickProposals(others, Math.random, DRAW_FACES)
     setPhase({ kind: 'drawing', start: person, target: null, faces })
     try {
       const films = await getPersonFilms(person.id)
-      const target = await drawTarget(modePool, films, proposals, getPersonFilms, Math.random)
+      const candidates = targetPool(modePool, person, mode)
+      const target = await drawTarget(candidates, films, proposals, getPersonFilms, Math.random)
       setPhase((current) =>
         current.kind === 'drawing' && current.start === person ? { ...current, target } : current,
       )
@@ -141,10 +149,7 @@ export function App() {
       case 'mode':
         return (
           <Layout aside={<Nav />}>
-            <ModeScreen
-              counts={{ easy: poolFor(pool, 'easy').length, hard: poolFor(pool, 'hard').length }}
-              onMode={pickMode}
-            />
+            <ModeScreen counts={counts} onMode={pickMode} />
           </Layout>
         )
       case 'drawing': {

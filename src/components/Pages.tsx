@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Points } from '@/components/Points.tsx'
-import { HELP_POINTS } from '@/lib/score.ts'
+import { BIN_POINTS, FILM_POINTS, HELP_POINTS, REPEAT_POINTS } from '@/lib/score.ts'
 import { Layout, Main, Nav } from '@/components/Layout.tsx'
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
@@ -24,8 +24,9 @@ export function RulesPage() {
     <Page title="Règles">
       <ol className="m-0 flex flex-col gap-3 pl-5">
         <li>
-          Choisis ton niveau : en facile, tous les acteurs ont tourné au moins 50 films ; en
-          difficile, moins de 50.
+          Choisis ton niveau : en facile et en moyen, tous les acteurs ont tourné au moins 50 films,
+          et en facile la personne à rejoindre vient du même cinéma que ton départ (Hollywood et les
+          pays anglophones, la France, l'Italie...) ; en difficile, moins de 50 films.
         </li>
         <li>Choisis ton acteur ou ton actrice de départ parmi les trois proposés.</li>
         <li>
@@ -41,12 +42,15 @@ export function RulesPage() {
       </ol>
       <h2 className="m-0 font-display text-2xl font-bold">Score</h2>
       <p className="m-0">
-        Le plus petit score gagne. Chaque film de la frise vaut <Points value={2} /> en facile et{' '}
-        <Points value={1} /> en difficile, un doublon coûte <Points value={1} /> de plus, et chaque
-        film refusé, qui part à la corbeille, coûte <Points value={3} />. Coincé ? Pour{' '}
-        <Points value={HELP_POINTS.cast} />, le jeu te montre la distribution du dernier film ; pour{' '}
-        <Points value={HELP_POINTS.films} />, il ne te propose plus que les films valides pour le
-        maillon en cours.
+        Le plus petit score gagne. Chaque film de la frise vaut <Points value={FILM_POINTS.easy} />{' '}
+        en facile, <Points value={FILM_POINTS.medium} /> en moyen et{' '}
+        <Points value={FILM_POINTS.hard} /> en difficile, un doublon coûte{' '}
+        <Points value={REPEAT_POINTS} /> de plus, et chaque film refusé, qui part à la corbeille,
+        coûte <Points value={BIN_POINTS} />. Coincé ? Pour <Points value={HELP_POINTS.cast} />, le
+        jeu te montre la distribution du dernier film ; pour <Points value={HELP_POINTS.films} />,
+        il ne te propose plus que les films valides pour le maillon en cours. Ces deux aides se
+        paient à chaque maillon. Enfin, pour <Points value={HELP_POINTS.target} />, une seule fois
+        par partie, il te montre les films de la personne à rejoindre.
       </p>
       <p className="m-0 text-muted">
         Tous les films sont acceptés, même les plus confidentiels, du moment qu'ils respectent la

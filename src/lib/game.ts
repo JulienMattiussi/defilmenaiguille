@@ -20,7 +20,7 @@ export interface Game {
   rejected: Film[]
   /** Paid helps, each counted once per link of the chain */
   helps: Record<Help, number>
-  /** Helps bought for the current link of the chain */
+  /** Helps bought and still shown: link helps until the next film, the target's for good */
   bought: Help[]
   startedAt: number
   endedAt: number | null
@@ -29,19 +29,55 @@ export interface Game {
 
 type Random = () => number
 
-export type Mode = 'easy' | 'hard'
+export type Mode = 'easy' | 'medium' | 'hard'
 
-/** films: only the valid films are offered; cast: the last film's cast is shown */
-export type Help = 'films' | 'cast'
+export const MODES: Mode[] = ['easy', 'medium', 'hard']
 
-export const MODE_LABELS: Record<Mode, string> = { easy: 'Facile', hard: 'Difficile' }
+/**
+ * films: only the valid films are offered; cast: the last film's cast is shown;
+ * target: the target's films are shown
+ */
+export type Help = 'films' | 'cast' | 'target'
+
+/** Their answer changes with the last film: paid again at each link of the chain */
+const LINK_HELPS: Help[] = ['films', 'cast']
+
+export const MODE_LABELS: Record<Mode, string> = {
+  easy: 'Facile',
+  medium: 'Moyen',
+  hard: 'Difficile',
+}
 
 /** Prolific actors are easier to link: more films, more partners */
 const EASY_MIN_FILMS = 50
 
 /** The people a mode draws from, for the start as for the target */
 export function poolFor(pool: readonly Actor[], mode: Mode): Actor[] {
-  return pool.filter((actor) => (actor.films ?? 0) >= EASY_MIN_FILMS === (mode === 'easy'))
+  return pool.filter((actor) => (actor.films ?? 0) >= EASY_MIN_FILMS === (mode !== 'hard'))
+}
+
+/** Hollywood casts these countries' actors together: one sphere for them all */
+const ANGLOPHONE = new Set(['us', 'gb', 'ca', 'au', 'ie', 'nz'])
+/** Below this, a sphere is too small to draw a target from: anyone will do */
+const MIN_SPHERE = 10
+
+function spheres(actor: Actor): string[] {
+  return (actor.countries ?? []).map((country) =>
+    country.code && ANGLOPHONE.has(country.code) ? 'anglophone' : (country.code ?? country.name),
+  )
+}
+
+/**
+ * Who the target is drawn from. In easy mode, people from the start's sphere: linking a
+ * French actor to a Hollywood one is hard even with prolific actors.
+ */
+export function targetPool(pool: readonly Actor[], start: Actor, mode: Mode): Actor[] {
+  if (mode !== 'easy') return [...pool]
+  const own = new Set(spheres(start))
+  const near = pool.filter(
+    (actor) => actor.id !== start.id && spheres(actor).some((sphere) => own.has(sphere)),
+  )
+  return near.length >= MIN_SPHERE ? near : [...pool]
 }
 
 function shuffle<T>(items: readonly T[], random: Random): T[] {
@@ -53,7 +89,7 @@ function shuffle<T>(items: readonly T[], random: Random): T[] {
   return copy
 }
 
-export function pickProposals(pool: readonly Person[], random: Random, count = 3): Person[] {
+export function pickProposals<T>(pool: readonly T[], random: Random, count = 3): T[] {
   return shuffle(pool, random).slice(0, count)
 }
 
@@ -93,7 +129,7 @@ export function newGame(start: Person, target: Person, mode: Mode, now: number):
     target,
     steps: [],
     rejected: [],
-    helps: { films: 0, cast: 0 },
+    helps: { films: 0, cast: 0, target: 0 },
     bought: [],
     startedAt: now,
     endedAt: null,
@@ -126,7 +162,7 @@ export function play(game: Game, { film, cast }: FilmCast, now: number): PlayRes
     game: {
       ...game,
       steps: [...game.steps, { film, cast, links, repeat }],
-      bought: [],
+      bought: game.bought.filter((help) => !LINK_HELPS.includes(help)),
       outcome: won ? 'won' : 'playing',
       endedAt: won ? now : null,
     },
@@ -134,7 +170,7 @@ export function play(game: Game, { film, cast }: FilmCast, now: number): PlayRes
   }
 }
 
-/** Paid for once per link of the chain */
+/** Paid for once per link of the chain, or once per game for the target's films */
 export function buyHelp(game: Game, help: Help): Game {
   if (game.bought.includes(help)) return game
   return {
