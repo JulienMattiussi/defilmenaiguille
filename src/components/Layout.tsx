@@ -5,18 +5,7 @@ export function Layout({ aside, children }: { aside?: ReactNode; children: React
     <div className="flex min-h-screen flex-col">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-6 py-6 sm:px-10">
         <a href="#" className="flex items-center gap-3 text-text no-underline hover:text-text">
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 28 28"
-            fill="none"
-            stroke="var(--color-start)"
-            strokeWidth="2"
-            aria-hidden="true"
-          >
-            <rect x="3" y="6" width="22" height="16" rx="2" />
-            <path d="M3 11h22M3 17h22M9 6v16M19 6v16" />
-          </svg>
+          <img src="/logo.svg" width="36" height="36" alt="" />
           <span className="font-display text-xl font-bold">De film en aiguille</span>
         </a>
         {aside}
