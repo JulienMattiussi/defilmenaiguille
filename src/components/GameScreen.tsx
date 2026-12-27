@@ -103,11 +103,12 @@ export function GameScreen({
 function Stats({ game, onGiveUp }: { game: Game; onGiveUp: () => void }) {
   const films = game.steps.length
   return (
-    <div className="flex items-center gap-5 text-[15px] text-muted">
-      <span>
+    <div className="flex items-center gap-3 text-[15px] text-muted sm:gap-5">
+      {/* On a phone, films and refusals already show in the timeline and the bin */}
+      <span className="max-sm:hidden">
         <strong className="text-text">{films}</strong> {plural(films, 'film')}
       </span>
-      <span>
+      <span className="max-sm:hidden">
         <strong className="text-text">{game.rejected.length}</strong> refus
       </span>
       <span>

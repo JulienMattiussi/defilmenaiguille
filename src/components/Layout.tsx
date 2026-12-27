@@ -17,17 +17,22 @@ export function Layout({
   const goHome = useContext(HomeContext)
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-6 py-4 sm:px-10">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:gap-4 sm:px-10">
         <a
           href="#"
           onClick={(event) => {
             event.preventDefault()
             goHome()
           }}
-          className="flex items-center gap-3 text-text no-underline hover:text-text"
+          className="flex items-center gap-2 text-text no-underline hover:text-text sm:gap-3"
         >
           <img src="/logo.svg" width="36" height="36" alt="" />
-          <span className="font-display text-xl font-bold">De film en aiguille</span>
+          {/* On a phone, the level badge and the game stats need the room: the logo stands alone */}
+          <span
+            className={`font-display font-bold sm:text-xl ${mode ? 'max-sm:sr-only' : 'text-base'}`}
+          >
+            De film en aiguille
+          </span>
         </a>
         {mode && (
           <span
@@ -61,7 +66,7 @@ export function Layout({
 
 export function Nav() {
   return (
-    <nav className="flex gap-6 text-[15px]">
+    <nav className="flex gap-3 text-sm sm:gap-6 sm:text-[15px]">
       <a href="#regles" className="no-underline">
         Règles
       </a>

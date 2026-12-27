@@ -61,10 +61,10 @@ export function DrawScreen({
           Tirage au sort
         </p>
         <h1 className="m-0 font-display text-4xl leading-[1.05] font-bold sm:text-[44px]">
-          {stopped ? 'Ta cible est trouvée' : 'Qui vas-tu rejoindre ?'}
+          {stopped ? 'Ta cible est trouvée' : 'Qui vas-tu rejoindre\u00a0?'}
         </h1>
       </div>
-      <div className="flex flex-1 items-center justify-between gap-6 py-6">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 py-6 md:flex-row md:justify-between md:gap-6">
         <figure className="m-0 flex flex-col items-center gap-3">
           <Avatar person={start} size={SIZE} tone="start" morphName="start-person" />
           <figcaption className="text-center">
@@ -76,9 +76,12 @@ export function DrawScreen({
         </figure>
         <span
           aria-hidden="true"
-          className="h-0 flex-1 border-t-[3px] border-dashed border-line-strong"
+          className="h-8 border-l-[3px] border-dashed border-line-strong md:h-0 md:flex-1 md:border-t-[3px] md:border-l-0"
         />
-        <figure className="m-0 flex w-[260px] flex-col items-center gap-3" aria-live="polite">
+        <figure
+          className="m-0 flex w-full max-w-[260px] flex-col items-center gap-3 md:w-[260px]"
+          aria-live="polite"
+        >
           {shown && (
             <Avatar
               key={stopped ? 'target' : 'reel'}

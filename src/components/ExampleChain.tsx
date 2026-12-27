@@ -1,4 +1,5 @@
-/** A real chain, drawn link by link to show the idea before any rule is read */
+/** A real chain, drawn link by link to show the idea before any rule is read.
+ * Too long for a phone line, where it wraps badly: there it runs downwards. */
 const EXAMPLE: { kind: 'person' | 'film'; label: string; tone?: string }[] = [
   { kind: 'person', label: 'Omar Sy', tone: 'border-start text-start' },
   { kind: 'film', label: 'Intouchables' },
@@ -36,15 +37,17 @@ export function ExampleChain({
   return (
     <ol
       aria-label="Exemple de partie"
-      className={`m-0 flex list-none flex-wrap items-center gap-x-1.5 gap-y-3 p-0 ${className}`}
+      className={`m-0 flex list-none flex-col items-center p-0 max-md:w-fit max-md:self-center md:flex-row md:flex-wrap md:gap-x-1.5 md:gap-y-3 ${className}`}
     >
       {links.map((link, index) => (
         <li
           key={link.label}
           style={animated ? { animationDelay: `${startMs + index * LINK_DELAY_MS}ms` } : undefined}
-          className={`flex items-center gap-1.5 ${animated ? 'animate-deal' : ''}`}
+          className={`flex flex-col items-center gap-1 md:flex-row md:gap-1.5 ${animated ? 'animate-deal' : ''}`}
         >
-          {index > 0 && <span aria-hidden="true" className="h-[3px] w-3 bg-line-strong" />}
+          {index > 0 && (
+            <span aria-hidden="true" className="h-2.5 w-[3px] bg-line-strong md:h-[3px] md:w-3" />
+          )}
           {link.kind === 'person' ? (
             <span
               className={`rounded-full border-2 px-3 py-1 text-sm font-semibold whitespace-nowrap ${link.tone ?? 'border-line-strong text-text'}`}

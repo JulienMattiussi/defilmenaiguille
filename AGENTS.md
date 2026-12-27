@@ -257,6 +257,9 @@ tests/component/          tests des écrans (Testing Library, api simulée)
 - Commentaires : le pourquoi seulement.
 - Fichiers de moins de ~300 lignes ; factoriser à la deuxième copie ; pas de code mort.
 - Jamais `alert()` / `confirm()` / `prompt()`.
+- Mobile : les ajustements passent par des variantes sous `sm` / `md` (`max-sm:`, `md:`), sans
+  changer le rendu bureau. Sur téléphone, l'en-tête tient sur une ligne (en partie, le logo seul
+  à côté du niveau), la chaîne d'exemple et le tirage s'affichent de haut en bas.
 - Pas de trailer `Co-Authored-By` dans les commits ni les descriptions de PR.
 - Jamais de tiret long (em-dash, en-dash) : `-`, deux-points ou parenthèses.
 - Crédits : attribution TMDB en pied de page et page À propos (voir Données).
